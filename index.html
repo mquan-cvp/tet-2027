@@ -91,8 +91,8 @@
           <div class="lixi-flap"></div>
           <div class="lixi-seal" aria-hidden="true">Lộc</div>
           <div class="lixi-content">
-            <span class="lixi-to-label">Trân trọng gửi</span>
-            <strong class="lixi-to-name" id="opening-name">Bạn thân mến</strong>
+            <span class="lixi-to-label">Guân trân trọng gửi</span>
+            <strong class="lixi-to-name" id="opening-name">Tất cả bạn bè</strong>
           </div>
           <div class="lixi-gold-border"></div>
         </div>
@@ -132,12 +132,12 @@
   <main id="top" class="container">
     <!-- 1. HERO ĐẬM SẮC TẾT -->
     <section class="hero" aria-labelledby="hero-title">
-      <p class="hero-kicker" id="hero-kicker">Cung chúc tân xuân • An khang thịnh vượng</p>
+      <p class="hero-kicker" id="hero-kicker">Guân chúc Tết • Gửi tới tất cả mọi người</p>
       <h1 id="hero-title" class="display-title">
         Chúc Mừng<br />Năm Mới <span class="gold-text">2027</span>
       </h1>
       <p class="hero-lead">
-        Tạm biệt năm cũ, chúc cả hội một năm mới thật rực rỡ, bình an, túi lúc nào cũng rủng rỉnh và luôn giữ nụ cười trên môi.
+        Tạm biệt năm cũ, Guân chúc tất cả bạn bè và những người thương quý một năm mới thật rực rỡ, bình an, túi lúc nào cũng rủng rỉnh và luôn giữ nụ cười trên môi.
       </p>
 
       <div class="couplet-strip" aria-label="Câu đối đầu năm">
@@ -175,12 +175,12 @@
 
       <div class="hero-actions">
         <a href="#games-section" class="btn btn-gold">Vào Hội Chợ Tết</a>
-        <a href="#card-section" class="btn btn-outline">Đọc thiệp chúc</a>
+        <a href="#guan-wish-section" class="btn btn-outline">Gửi lời chúc cho Guân</a>
         <button id="burst-fireworks-btn" class="btn btn-outline" type="button">Đốt pháo hoa</button>
       </div>
     </section>
 
-    <!-- 2. THIỆP GIẤY DÓ CÁ NHÂN HÓA -->
+    <!-- 2. THIỆP GIẤY DÓ GỬI TẤT CẢ MỌI NGƯỜI -->
     <section id="card-section" class="panel paper-panel" aria-labelledby="card-title">
       <div class="paper-corner tl" aria-hidden="true"></div>
       <div class="paper-corner tr" aria-hidden="true"></div>
@@ -188,18 +188,13 @@
       <div class="paper-corner br" aria-hidden="true"></div>
 
       <p class="panel-tag">Thiệp xuân giấy dó</p>
-      <h2 id="card-title" class="display-subtitle">Gửi <span id="friend-name-display">bạn</span>,</h2>
+      <h2 id="card-title" class="display-subtitle">Gửi <span id="friend-name-display">tất cả mọi người</span>,</h2>
       <p class="letter-body">
-        Cảm ơn vì đã đồng hành cùng nhau qua một năm 2026 thật nhiều kỷ niệm. Mong sang năm <strong>2027</strong>,
-        mọi dự định của bạn đều hanh thông, sức khỏe luôn dồi dào, ngủ thật ngon và bớt những đêm nghĩ nhiều.
-        Chúc tình bạn của chúng ta lúc nào cũng ấm áp, vui vẻ và sẵn sàng rủ nhau đi ăn uống bất cứ lúc nào!
+        Cảm ơn tất cả các bạn vì đã đồng hành cùng Guân qua một năm 2026 thật nhiều kỷ niệm. Mong sang năm <strong>2027</strong>,
+        mọi dự định của mỗi người đều hanh thông, sức khỏe luôn dồi dào, ngủ thật ngon và bớt những đêm nghĩ nhiều.
+        Chúc chúng ta lúc nào cũng giữ được tiếng cười vui vẻ, năng lượng tích cực và luôn sẵn sàng rủ nhau đi ăn uống bất cứ lúc nào!
       </p>
-
-      <div class="inline-form">
-        <label for="name-input" class="sr-only">Nhập tên người nhận</label>
-        <input id="name-input" type="text" maxlength="32" placeholder="Nhập tên bạn để cá nhân hóa thiệp..." autocomplete="off" />
-        <button id="apply-name-btn" class="btn btn-crimson" type="button">Đổi tên</button>
-      </div>
+      <p class="letter-sign">— Guân gửi tặng Xuân Đinh Mùi 2027</p>
     </section>
 
     <!-- 3. HỘI CHỢ TẾT: 3 TRÒ CHƠI DÂN GIAN TƯƠNG TÁC -->
@@ -355,22 +350,45 @@
       </form>
     </section>
 
-    <!-- 5. TẠO LINK GỬI RIÊNG CHO TỪNG NGƯỜI BẠN -->
-    <section class="panel share-panel" aria-labelledby="share-title">
-      <details>
-        <summary id="share-title" class="share-summary">Tạo link gửi riêng cho từng người bạn</summary>
-        <div class="share-body">
-          <p class="panel-note">
-            Gõ tên từng đứa bạn để tạo link riêng dạng <code>?to=Minh&amp;vibe=bac</code>. Khi họ mở lên, tên sẽ hiện sẵn ngay trên bao lì xì và thiệp chúc!
-          </p>
-          <div class="inline-form">
-            <label for="share-name-input" class="sr-only">Tên bạn muốn gửi</label>
-            <input id="share-name-input" type="text" maxlength="32" placeholder="Ví dụ: Minh, Linh, Nhóm 12A..." autocomplete="off" />
-            <button id="copy-link-btn" class="btn btn-outline" type="button">Copy link</button>
-          </div>
-          <p id="share-preview" class="share-preview"></p>
+    <!-- 5. GỬI LỜI CHÚC ĐẦU NĂM CHO GUÂN -->
+    <section id="guan-wish-section" class="panel lacquer-panel guan-panel" aria-labelledby="guan-wish-title">
+      <p class="panel-tag gold">Hộp thư đầu xuân</p>
+      <h2 id="guan-wish-title" class="display-subtitle">Gửi lời chúc cho Guân</h2>
+      <p class="panel-note">
+        Mọi người viết vài dòng chúc Tết (hoặc cà khịa nhẹ 😄) gửi lại cho Guân nhé — xong bấm copy dán thẳng vào Mess/Zalo là tới tay Guân liền!
+      </p>
+
+      <div class="quick-wishes" aria-label="Gợi ý lời chúc nhanh">
+        <button type="button" class="quick-chip" data-quick="Chúc Guân 2027 thật bình an, bớt thức khuya và luôn vui vẻ nhé!">✨ Bình an 2027</button>
+        <button type="button" class="quick-chip" data-quick="Chúc Guân năm mới ví dày, học tập công việc bứt phá rực rỡ!">🧧 Vía giàu sang</button>
+        <button type="button" class="quick-chip" data-quick="Năm mới chúc Guân vạn sự như ý, nhớ khao tụi mình một chầu trà sữa nha!">🧋 Hẹn trà sữa</button>
+        <button type="button" class="quick-chip" data-quick="Chúc Guân Đinh Mùi 2027 gặp thật nhiều may mắn và những người thật lòng!">🔥 Bứt phá 2027</button>
+      </div>
+
+      <form id="guan-wish-form" class="guan-form">
+        <label for="guan-sender-input" class="sr-only">Tên của bạn</label>
+        <input id="guan-sender-input" type="text" maxlength="32" placeholder="Tên của bạn (hoặc biệt danh)..." required />
+        <label for="guan-message-input" class="sr-only">Lời chúc gửi Guân</label>
+        <textarea id="guan-message-input" rows="3" maxlength="240" placeholder="Viết lời chúc năm mới gửi Guân tại đây..." required></textarea>
+        <div class="guan-form-actions">
+          <button type="submit" class="btn btn-gold">Gửi lời chúc cho Guân</button>
+          <button type="button" id="copy-guan-wish-btn" class="btn btn-outline" hidden>Copy để gửi Mess / Zalo</button>
         </div>
-      </details>
+      </form>
+
+      <p id="guan-wish-feedback" class="guan-feedback" aria-live="polite"></p>
+      <div id="guan-wish-wall" class="guan-wish-wall" aria-live="polite"></div>
+    </section>
+
+    <!-- 6. CHIA SẺ TRANG WEB CHUNG CHO MỌI NGƯỜI -->
+    <section class="panel share-panel" aria-labelledby="share-title">
+      <div class="share-row">
+        <div>
+          <h3 id="share-title" class="share-heading">Chia sẻ link Tết 2027 này cho hội bạn</h3>
+          <p class="panel-note">Một link chung duy nhất để gửi vào nhóm chat cho tất cả mọi người cùng vào chơi.</p>
+        </div>
+        <button id="copy-link-btn" class="btn btn-outline" type="button">Copy link web</button>
+      </div>
     </section>
   </main>
 

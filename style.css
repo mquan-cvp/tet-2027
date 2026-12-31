@@ -744,7 +744,17 @@ body.is-locked {
 
 .paper-panel .display-subtitle span { color: #a31d26; }
 .panel-note { margin: 6px 0 0; font-size: 0.9rem; color: var(--text-muted); }
-.letter-body { margin: 18px 0 22px; font-size: 1.02rem; line-height: 1.8; }
+.letter-body { margin: 18px 0 14px; font-size: 1.02rem; line-height: 1.8; }
+
+.letter-sign {
+  margin: 0;
+  text-align: right;
+  font-family: "Playfair Display", serif;
+  font-style: italic;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #8f161f;
+}
 
 .inline-form { display: flex; flex-wrap: wrap; gap: 10px; }
 
@@ -1245,18 +1255,115 @@ input[type="text"]:focus { border-color: var(--gold); }
 .wish-tag:nth-child(even) { animation-delay: -2.2s; }
 .wish-empty { margin: 10px 0 0; font-size: 0.88rem; color: var(--text-muted); }
 
-/* Share */
-.share-summary { cursor: pointer; color: var(--gold); font-weight: 600; font-size: 0.96rem; list-style: none; }
-.share-summary::-webkit-details-marker { display: none; }
-.share-body { margin-top: 14px; display: grid; gap: 12px; }
-.share-body code {
-  background: rgba(242, 201, 125, 0.14);
-  color: var(--gold-bright);
-  padding: 2px 6px;
-  border-radius: 6px;
-  font-size: 0.84em;
+/* Gửi lời chúc cho Guân */
+.quick-wishes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0 16px;
 }
-.share-preview { margin: 0; font-size: 0.84rem; color: var(--text-muted); word-break: break-all; }
+
+.quick-chip {
+  appearance: none;
+  border: 1px solid rgba(242, 201, 125, 0.32);
+  background: rgba(24, 5, 8, 0.65);
+  color: var(--gold-bright);
+  font: inherit;
+  font-size: 0.82rem;
+  padding: 7px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.12s ease;
+}
+
+.quick-chip:hover {
+  background: rgba(242, 201, 125, 0.16);
+  border-color: var(--gold);
+  transform: translateY(-1px);
+}
+
+.guan-form {
+  display: grid;
+  gap: 12px;
+}
+
+.guan-form textarea {
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+  font-size: 0.95rem;
+  padding: 12px 14px;
+  border-radius: 12px;
+  outline: none;
+  border: 1px solid var(--border);
+  background: rgba(24, 5, 8, 0.68);
+  color: var(--text);
+  line-height: 1.6;
+}
+
+.guan-form textarea:focus {
+  border-color: var(--gold);
+}
+
+.guan-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.guan-feedback {
+  margin: 12px 0 0;
+  font-size: 0.88rem;
+  color: var(--gold-bright);
+  min-height: 1.2em;
+}
+
+.guan-wish-wall {
+  margin-top: 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.guan-wish-card {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: linear-gradient(155deg, rgba(168, 25, 35, 0.45), rgba(45, 8, 12, 0.85));
+  border: 1px solid rgba(242, 201, 125, 0.36);
+}
+
+.guan-wish-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 0.82rem;
+  color: var(--gold);
+}
+
+.guan-wish-text {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--text);
+  line-height: 1.6;
+  word-break: break-word;
+}
+
+/* Share chung */
+.share-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.share-heading {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--gold-bright);
+}
 
 .footer {
   position: relative;

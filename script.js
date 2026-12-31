@@ -918,42 +918,27 @@ function updateCountdown() {
 updateCountdown();
 setInterval(updateCountdown, 1000);
 
-// ---------- 7. Cá nhân hóa tên người nhận ----------
+// ---------- 7. Chế độ gửi chung cho tất cả mọi người (vẫn hỗ trợ ?to= nếu muốn) ----------
 const openingName = document.getElementById("opening-name");
 const friendNameDisplay = document.getElementById("friend-name-display");
 const heroKicker = document.getElementById("hero-kicker");
-const nameInput = document.getElementById("name-input");
-const applyNameBtn = document.getElementById("apply-name-btn");
 
 function setFriendName(raw) {
   const clean = raw.trim();
   if (!clean) {
-    openingName.textContent = "Bạn thân mến";
-    friendNameDisplay.textContent = "bạn";
-    heroKicker.textContent = "Cung chúc tân xuân • An khang thịnh vượng";
+    openingName.textContent = "Tất cả bạn bè";
+    friendNameDisplay.textContent = "tất cả mọi người";
+    heroKicker.textContent = "Guân chúc Tết • Gửi tới tất cả mọi người";
     return;
   }
   openingName.textContent = clean;
   friendNameDisplay.textContent = clean;
-  heroKicker.textContent = `Cung chúc tân xuân • Gửi riêng ${clean}`;
-  nameInput.value = clean;
+  heroKicker.textContent = `Guân chúc Tết • Gửi riêng ${clean}`;
 }
 
 const params = new URLSearchParams(window.location.search);
 if (params.get("to")) setFriendName(params.get("to"));
 if (params.get("vibe")) applyVibe(params.get("vibe"));
-
-applyNameBtn.addEventListener("click", () => {
-  setFriendName(nameInput.value);
-  fireSalvo(2);
-});
-
-nameInput.addEventListener("keydown", (e) => {
-  if (e.key === "Enter") {
-    e.preventDefault();
-    applyNameBtn.click();
-  }
-});
 
 // ---------- 8. Ví Xu Lộc dùng chung cho Hội Chợ Tết ----------
 const WALLET_KEY = "tet_2027_xu_loc";
@@ -1303,38 +1288,128 @@ wishForm.addEventListener("submit", (e) => {
 
 renderWishTags();
 
-// ---------- 14. Tạo link gửi riêng cho từng bạn ----------
-const shareNameInput = document.getElementById("share-name-input");
-const copyLinkBtn = document.getElementById("copy-link-btn");
-const sharePreview = document.getElementById("share-preview");
+// ---------- 14. Gửi lời chúc đầu năm cho Guân + Copy link chung ----------
+const GUAN_WISH_KEY = "tet_2027_wishes_for_guan";
+const guanWishForm = document.getElementById("guan-wish-form");
+const guanSenderInput = document.getElementById("guan-sender-input");
+const guanMessageInput = document.getElementById("guan-message-input");
+const guanWishFeedback = document.getElementById("guan-wish-feedback");
+const guanWishWall = document.getElementById("guan-wish-wall");
+const copyGuanWishBtn = document.getElementById("copy-guan-wish-btn");
+const quickChips = document.querySelectorAll(".quick-chip");
+let lastGuanWishText = "";
 
-function buildShareUrl() {
-  const base = window.location.href.split("?")[0].split("#")[0];
-  const q = new URLSearchParams();
-  const name = shareNameInput.value.trim();
-  if (name) q.set("to", name);
-  q.set("vibe", currentVibe);
-  return `${base}?${q.toString()}`;
-}
-
-function updateSharePreview() {
-  if (!sharePreview) return;
-  sharePreview.textContent = `Link: ${buildShareUrl()}`;
-}
-
-shareNameInput.addEventListener("input", updateSharePreview);
-updateSharePreview();
-
-copyLinkBtn.addEventListener("click", async () => {
-  const url = buildShareUrl();
+function loadGuanWishes() {
   try {
-    await navigator.clipboard.writeText(url);
-    copyLinkBtn.textContent = "Đã copy!";
+    const raw = localStorage.getItem(GUAN_WISH_KEY);
+    return raw ? JSON.parse(raw) : [];
   } catch {
-    copyLinkBtn.textContent = "Copy thủ công bên dưới";
+    return [];
   }
-  sharePreview.textContent = `Link: ${url}`;
-  setTimeout(() => {
-    copyLinkBtn.textContent = "Copy link";
-  }, 1800);
+}
+
+function saveGuanWishes(list) {
+  try {
+    localStorage.setItem(GUAN_WISH_KEY, JSON.stringify(list));
+  } catch {
+    // Bỏ qua
+  }
+}
+
+function renderGuanWishes() {
+  if (!guanWishWall) return;
+  const list = loadGuanWishes();
+  guanWishWall.innerHTML = "";
+  for (const item of list) {
+    const card = document.createElement("article");
+    card.className = "guan-wish-card";
+
+    const meta = document.createElement("div");
+    meta.className = "guan-wish-meta";
+    meta.innerHTML = `<strong>Từ ${escapeHtml(item.sender)}</strong><span>${escapeHtml(item.time)}</span>`;
+
+    const body = document.createElement("p");
+    body.className = "guan-wish-text";
+    body.textContent = item.message;
+
+    card.append(meta, body);
+    guanWishWall.appendChild(card);
+  }
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+quickChips.forEach((chip) => {
+  chip.addEventListener("click", () => {
+    guanMessageInput.value = chip.dataset.quick || "";
+    guanMessageInput.focus();
+  });
 });
+
+if (guanWishForm) {
+  guanWishForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const sender = guanSenderInput.value.trim();
+    const message = guanMessageInput.value.trim();
+    if (!sender || !message) return;
+
+    const now = new Date();
+    const time = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    const next = [{ sender, message, time }, ...loadGuanWishes()].slice(0, 12);
+    saveGuanWishes(next);
+    renderGuanWishes();
+
+    lastGuanWishText = `🧧 Lời chúc Xuân Đinh Mùi 2027 gửi Guân từ ${sender}:\n"${message}"`;
+    copyGuanWishBtn.hidden = false;
+    guanWishFeedback.textContent = `Cảm ơn ${sender} nhiều nha! Bấm "Copy để gửi Mess / Zalo" để gửi thẳng lời chúc này cho Guân nhé 💛`;
+
+    guanMessageInput.value = "";
+    ensureAudio();
+    playChime(740);
+    burstRedConfetti(width * 0.5, height * 0.55);
+    fireSalvo(4);
+  });
+}
+
+if (copyGuanWishBtn) {
+  copyGuanWishBtn.addEventListener("click", async () => {
+    if (!lastGuanWishText) return;
+    try {
+      await navigator.clipboard.writeText(lastGuanWishText);
+      copyGuanWishBtn.textContent = "Đã copy! Dán gửi Guân nhé";
+    } catch {
+      copyGuanWishBtn.textContent = "Hãy copy lời chúc bên dưới";
+    }
+    setTimeout(() => {
+      copyGuanWishBtn.textContent = "Copy để gửi Mess / Zalo";
+    }, 2400);
+  });
+}
+
+renderGuanWishes();
+
+const copyLinkBtn = document.getElementById("copy-link-btn");
+function updateSharePreview() {
+  // Giữ hàm rỗng tương thích khi đổi vibe Đào Bắc / Mai Nam
+}
+
+if (copyLinkBtn) {
+  copyLinkBtn.addEventListener("click", async () => {
+    const base = window.location.href.split("?")[0].split("#")[0];
+    try {
+      await navigator.clipboard.writeText(base);
+      copyLinkBtn.textContent = "Đã copy link!";
+    } catch {
+      copyLinkBtn.textContent = "Copy từ thanh địa chỉ";
+    }
+    setTimeout(() => {
+      copyLinkBtn.textContent = "Copy link web";
+    }, 2000);
+  });
+}
