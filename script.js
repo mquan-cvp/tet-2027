@@ -26,7 +26,14 @@ let audioCtx = null;
 let currentVibe = "bac";
 
 const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const FIREWORK_COLORS = ["#ffe5ad", "#f2c97d", "#ff6d59", "#ff9db2", "#fff5df"];
+const FIREWORK_PALETTES = [
+  ["#fff3c4", "#ffd25a", "#ff8e3c"], // Vàng kim - cam ấm
+  ["#ffe5ad", "#ff5e62", "#ff9966"], // Đỏ son - vàng nhũ
+  ["#fff7e6", "#ff8fb1", "#ffd25a"], // Hồng đào - vàng
+  ["#fffbe6", "#7ef9ff", "#ffd25a"], // Ánh ngọc - vàng kim
+  ["#ffe8a3", "#f2c97d", "#ffffff"], // Liễu rủ bạch kim
+];
+let skyFlash = 0;
 
 // ---------- 1. Ánh sáng bóng sơn mài theo chuột ----------
 if (!REDUCED_MOTION) {
@@ -132,40 +139,234 @@ function playChime(freq = 660) {
   osc.stop(now + 0.44);
 }
 
-function explode(x, y, color = null) {
-  const chosen = color || FIREWORK_COLORS[Math.floor(Math.random() * FIREWORK_COLORS.length)];
-  const count = REDUCED_MOTION ? 16 : 46 + Math.floor(Math.random() * 20);
-  for (let i = 0; i < count; i++) {
-    const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.2;
-    const sp = 1.5 + Math.random() * 4.2;
-    particles.push({
-      x,
-      y,
-      vx: Math.cos(a) * sp,
-      vy: Math.sin(a) * sp,
-      size: 1.8 + Math.random() * 2,
-      color: Math.random() > 0.22 ? chosen : "#fff7e0",
-      alpha: 1,
-      decay: 0.013 + Math.random() * 0.012,
-      shape: "spark",
-    });
+function playWhoosh() {
+  if (!soundEnabled || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  const dur = 0.42;
+  const size = Math.floor(audioCtx.sampleRate * dur);
+  const buffer = audioCtx.createBuffer(1, size, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < size; i++) {
+    const t = i / size;
+    data[i] = (Math.random() * 2 - 1) * Math.sin(t * Math.PI) * 0.45;
   }
-  playPop(0.1, 820);
+  const src = audioCtx.createBufferSource();
+  src.buffer = buffer;
+
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.frequency.setValueAtTime(500, now);
+  filter.frequency.exponentialRampToValueAtTime(2200, now + dur);
+  filter.Q.setValueAtTime(2.5, now);
+
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(0.06, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+  src.connect(filter);
+  filter.connect(gain);
+  gain.connect(audioCtx.destination);
+  src.start(now);
+}
+
+function playBoom(volume = 0.2) {
+  if (!soundEnabled || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  const dur = 0.65;
+  const size = Math.floor(audioCtx.sampleRate * dur);
+  const buffer = audioCtx.createBuffer(1, size, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < size; i++) {
+    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (size * 0.22));
+  }
+  const src = audioCtx.createBufferSource();
+  src.buffer = buffer;
+
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(420 + Math.random() * 180, now);
+  filter.frequency.exponentialRampToValueAtTime(65, now + dur);
+
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(volume, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+  src.connect(filter);
+  filter.connect(gain);
+  gain.connect(audioCtx.destination);
+  src.start(now);
+}
+
+function spawnSpark(opts) {
+  particles.push({
+    x: opts.x,
+    y: opts.y,
+    px: opts.x,
+    py: opts.y,
+    vx: opts.vx,
+    vy: opts.vy,
+    size: opts.size || 2.1,
+    color: opts.color,
+    alpha: 1,
+    decay: opts.decay || 0.014,
+    gravity: opts.gravity ?? 0.055,
+    drag: opts.drag ?? 0.975,
+    twinkle: Boolean(opts.twinkle),
+    crackle: Boolean(opts.crackle),
+    shape: "spark",
+  });
+}
+
+function explode(x, y, palette = null, typeOverride = null) {
+  const pal = palette || FIREWORK_PALETTES[Math.floor(Math.random() * FIREWORK_PALETTES.length)];
+  const types = ["chrysanthemum", "willow", "doubleRing", "crackle", "heart"];
+  const type = typeOverride || types[Math.floor(Math.random() * types.length)];
+  const scale = REDUCED_MOTION ? 0.45 : 1;
+
+  skyFlash = Math.min(0.24, skyFlash + 0.14);
+
+  if (type === "willow") {
+    // Pháo Liễu Rủ vàng kim rơi thướt tha cực đặc trưng Giao thừa
+    const count = Math.floor(86 * scale);
+    for (let i = 0; i < count; i++) {
+      const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.14;
+      const sp = 1.6 + Math.random() * 4.8;
+      spawnSpark({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 0.6,
+        size: 1.9 + Math.random() * 1.4,
+        color: i % 3 === 0 ? "#fff6d6" : "#f5c768",
+        decay: 0.0085 + Math.random() * 0.006,
+        gravity: 0.075,
+        drag: 0.968,
+        twinkle: true,
+      });
+    }
+  } else if (type === "heart") {
+    // Pháo hoa hình Trái Tim
+    const count = Math.floor(64 * scale);
+    for (let i = 0; i < count; i++) {
+      const t = (Math.PI * 2 * i) / count;
+      const hx = 16 * Math.pow(Math.sin(t), 3);
+      const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+      const sp = 0.23 + Math.random() * 0.04;
+      spawnSpark({
+        x, y,
+        vx: hx * sp,
+        vy: hy * sp,
+        size: 2.3,
+        color: i % 2 === 0 ? "#ff6f91" : "#ffe5ad",
+        decay: 0.012 + Math.random() * 0.006,
+        gravity: 0.032,
+        drag: 0.972,
+        twinkle: true,
+      });
+    }
+  } else if (type === "doubleRing") {
+    // Pháo 2 vòng đồng tâm
+    const outer = Math.floor(56 * scale);
+    const inner = Math.floor(32 * scale);
+    for (let i = 0; i < outer; i++) {
+      const a = (Math.PI * 2 * i) / outer;
+      spawnSpark({
+        x, y,
+        vx: Math.cos(a) * 5.2,
+        vy: Math.sin(a) * 5.2,
+        size: 2.4,
+        color: pal[1],
+        decay: 0.013,
+        gravity: 0.042,
+        drag: 0.972,
+      });
+    }
+    for (let i = 0; i < inner; i++) {
+      const a = (Math.PI * 2 * i) / inner;
+      spawnSpark({
+        x, y,
+        vx: Math.cos(a) * 2.7,
+        vy: Math.sin(a) * 2.7,
+        size: 2.0,
+        color: pal[0],
+        decay: 0.016,
+        gravity: 0.035,
+        drag: 0.975,
+        twinkle: true,
+      });
+    }
+  } else if (type === "crackle") {
+    // Pháo bông lấp lánh nổ tách thêm tia nhỏ lần 2
+    const count = Math.floor(66 * scale);
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 1.8 + Math.random() * 5.0;
+      spawnSpark({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        size: 2.2,
+        color: pal[i % pal.length],
+        decay: 0.015 + Math.random() * 0.008,
+        gravity: 0.05,
+        drag: 0.97,
+        twinkle: true,
+        crackle: i % 3 === 0,
+      });
+    }
+  } else {
+    // Pháo Hoa Cúc 2 tầng cổ điển rực rỡ
+    const outer = Math.floor(74 * scale);
+    const core = Math.floor(28 * scale);
+    for (let i = 0; i < outer; i++) {
+      const a = (Math.PI * 2 * i) / outer + (Math.random() - 0.5) * 0.12;
+      const sp = 2.6 + Math.random() * 3.8;
+      spawnSpark({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        size: 2.2 + Math.random() * 1.2,
+        color: pal[i % 2],
+        decay: 0.012 + Math.random() * 0.008,
+        gravity: 0.05,
+        drag: 0.972,
+      });
+    }
+    for (let i = 0; i < core; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 0.8 + Math.random() * 2.0;
+      spawnSpark({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        size: 2.0,
+        color: pal[2],
+        decay: 0.018,
+        gravity: 0.03,
+        drag: 0.975,
+        twinkle: true,
+      });
+    }
+  }
+
+  playBoom(0.18);
+  setTimeout(() => playPop(0.08, 1300), 90);
 }
 
 function burstRedConfetti(x, y) {
-  for (let i = 0; i < 36; i++) {
+  for (let i = 0; i < 42; i++) {
     const a = Math.random() * Math.PI * 2;
-    const sp = 2 + Math.random() * 5.2;
+    const sp = 2.2 + Math.random() * 5.6;
     particles.push({
       x,
       y,
+      px: x,
+      py: y,
       vx: Math.cos(a) * sp,
-      vy: Math.sin(a) * sp - 1.5,
+      vy: Math.sin(a) * sp - 1.8,
       size: 5 + Math.random() * 5,
       color: i % 3 === 0 ? "#f2c97d" : "#d9262e",
       alpha: 1,
-      decay: 0.01 + Math.random() * 0.01,
+      decay: 0.009 + Math.random() * 0.01,
       angle: Math.random() * Math.PI,
       spin: (Math.random() - 0.5) * 0.18,
       shape: "paper",
@@ -173,23 +374,65 @@ function burstRedConfetti(x, y) {
   }
 }
 
-function launchRocket(tx, ty) {
+function launchRocket(tx, ty, typeOverride = null) {
+  const startX = tx + (Math.random() - 0.5) * 140;
+  const startY = height + 12;
+  const palette = FIREWORK_PALETTES[Math.floor(Math.random() * FIREWORK_PALETTES.length)];
+  const flightFrames = 34 + Math.floor(Math.random() * 14);
+  const gravity = 0.16;
+  const vx = (tx - startX) / flightFrames;
+  const vy = (ty - startY - 0.5 * gravity * flightFrames * flightFrames) / flightFrames;
+
   rockets.push({
-    x: tx + (Math.random() - 0.5) * 90,
-    y: height + 10,
-    tx,
-    ty,
-    color: FIREWORK_COLORS[Math.floor(Math.random() * FIREWORK_COLORS.length)],
-    speed: 0.07 + Math.random() * 0.025,
+    x: startX,
+    y: startY,
+    vx,
+    vy,
+    gravity,
+    life: flightFrames,
+    palette,
+    typeOverride,
+    trail: [],
   });
+  playWhoosh();
 }
 
-function fireSalvo(count = 3) {
+// Màn bắn pháo hoa dàn trận rợp trời (quạt ngang + tầng cao + liễu rủ kết màn)
+function fireSalvo(count = 7) {
+  const fanTypes = ["chrysanthemum", "doubleRing", "willow", "crackle", "heart", "willow", "chrysanthemum"];
   for (let i = 0; i < count; i++) {
+    const ratio = count === 1 ? 0.5 : i / (count - 1);
+    const tx = width * (0.14 + ratio * 0.72 + (Math.random() - 0.5) * 0.06);
+    const ty = height * (0.14 + Math.abs(ratio - 0.5) * 0.22 + Math.random() * 0.08);
     setTimeout(() => {
-      launchRocket(width * (0.18 + Math.random() * 0.64), height * (0.14 + Math.random() * 0.32));
-    }, i * 200);
+      launchRocket(tx, ty, fanTypes[i % fanTypes.length]);
+    }, i * 190);
   }
+}
+
+// Đại tiệc pháo hoa Khai Xuân khi mở cổng sơn mài (3 đợt liên hoàn!)
+function fireGrandOpeningShow() {
+  // Đợt 1: 4 quả hình chữ V phóng đồng loạt lên trời
+  const wave1 = [0.2, 0.4, 0.6, 0.8];
+  wave1.forEach((rx, idx) => {
+    setTimeout(() => {
+      launchRocket(width * rx, height * (idx === 1 || idx === 2 ? 0.18 : 0.28), idx % 2 === 0 ? "chrysanthemum" : "doubleRing");
+    }, idx * 140);
+  });
+
+  // Đợt 2: 3 quả pháo hoa trái tim & pháo bông lấp lánh
+  setTimeout(() => {
+    launchRocket(width * 0.3, height * 0.24, "crackle");
+    setTimeout(() => launchRocket(width * 0.5, height * 0.16, "heart"), 180);
+    setTimeout(() => launchRocket(width * 0.7, height * 0.24, "crackle"), 340);
+  }, 950);
+
+  // Đợt 3: Kết màn 3 quả Liễu Rủ vàng kim rợp bầu trời
+  setTimeout(() => {
+    launchRocket(width * 0.25, height * 0.2, "willow");
+    launchRocket(width * 0.5, height * 0.14, "willow");
+    launchRocket(width * 0.75, height * 0.2, "willow");
+  }, 1900);
 }
 
 canvas.addEventListener("pointerdown", (e) => {
@@ -246,27 +489,126 @@ function draw() {
     ctx.restore();
   }
 
-  // Quả pháo bay lên
+  // Ánh chớp nhẹ trên bầu trời khi pháo tầm cao nổ
+  if (skyFlash > 0.004) {
+    ctx.fillStyle = `rgba(255, 224, 155, ${skyFlash})`;
+    ctx.fillRect(0, 0, width, height);
+    skyFlash *= 0.86;
+  }
+
+  // Quả pháo bắn vút lên trời có đuôi lửa sáng & tia lửa rơi
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
   for (let i = rockets.length - 1; i >= 0; i--) {
     const r = rockets[i];
-    r.x += (r.tx - r.x) * r.speed;
-    r.y += (r.ty - r.y) * r.speed;
-    ctx.fillStyle = r.color;
+    r.trail.push({ x: r.x, y: r.y });
+    if (r.trail.length > 14) r.trail.shift();
+
+    r.x += r.vx;
+    r.y += r.vy;
+    r.vy += r.gravity;
+    r.life -= 1;
+
+    // Vẽ vệt đuôi lửa sáng dần về đầu quả pháo
+    for (let t = 1; t < r.trail.length; t++) {
+      const ratio = t / r.trail.length;
+      ctx.strokeStyle = r.palette[0];
+      ctx.globalAlpha = ratio * 0.85;
+      ctx.lineWidth = ratio * 3.4;
+      ctx.beginPath();
+      ctx.moveTo(r.trail[t - 1].x, r.trail[t - 1].y);
+      ctx.lineTo(r.trail[t].x, r.trail[t].y);
+      ctx.stroke();
+    }
+
+    // Đầu quả pháo phát sáng
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#ffffff";
     ctx.beginPath();
-    ctx.arc(r.x, r.y, 2.4, 0, Math.PI * 2);
+    ctx.arc(r.x, r.y, 3.2, 0, Math.PI * 2);
     ctx.fill();
-    if (Math.hypot(r.tx - r.x, r.ty - r.y) < 16) {
-      explode(r.x, r.y, r.color);
+
+    // Tia lửa nhỏ rơi từ đuôi quả pháo khi đang bay lên
+    if (!REDUCED_MOTION && Math.random() < 0.75) {
+      spawnSpark({
+        x: r.x,
+        y: r.y,
+        vx: (Math.random() - 0.5) * 0.9,
+        vy: 0.5 + Math.random() * 1.1,
+        size: 1.4,
+        color: "#ffd88a",
+        decay: 0.055,
+        gravity: 0.04,
+        drag: 0.96,
+      });
+    }
+
+    if (r.life <= 0) {
+      explode(r.x, r.y, r.palette, r.typeOverride);
       rockets.splice(i, 1);
     }
   }
 
-  // Tia pháo & giấy đỏ
+  // Vẽ tia pháo hoa phát sáng (vệt sáng + nhấp nháy + nổ phụ crackle)
   for (let i = particles.length - 1; i >= 0; i--) {
     const pt = particles[i];
+    if (pt.shape === "paper") continue;
+
+    pt.px = pt.x;
+    pt.py = pt.y;
     pt.x += pt.vx;
     pt.y += pt.vy;
-    pt.vy += pt.shape === "paper" ? 0.08 : 0.048;
+    pt.vy += pt.gravity;
+    pt.vx *= pt.drag;
+    pt.vy *= pt.drag;
+    pt.alpha -= pt.decay;
+
+    if (pt.alpha <= 0) {
+      if (pt.crackle) {
+        for (let k = 0; k < 5; k++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = 0.8 + Math.random() * 1.8;
+          spawnSpark({
+            x: pt.x, y: pt.y,
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp,
+            size: 1.4,
+            color: "#ffffff",
+            decay: 0.045,
+            gravity: 0.03,
+            drag: 0.95,
+          });
+        }
+      }
+      particles.splice(i, 1);
+      continue;
+    }
+
+    const flicker = pt.twinkle && Math.random() < 0.25 ? 0.35 : 1;
+    ctx.globalAlpha = Math.max(0, pt.alpha * flicker);
+    ctx.strokeStyle = pt.color;
+    ctx.lineWidth = pt.size;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(pt.px, pt.py);
+    ctx.lineTo(pt.x, pt.y);
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.globalAlpha = Math.max(0, pt.alpha * 0.65 * flicker);
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, pt.size * 0.45, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Vẽ mảnh giấy đỏ pháo dây
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles[i];
+    if (pt.shape !== "paper") continue;
+    pt.x += pt.vx;
+    pt.y += pt.vy;
+    pt.vy += 0.08;
     pt.vx *= 0.982;
     pt.alpha -= pt.decay;
     if (pt.alpha <= 0) {
@@ -276,16 +618,10 @@ function draw() {
     ctx.save();
     ctx.globalAlpha = pt.alpha;
     ctx.fillStyle = pt.color;
-    if (pt.shape === "paper") {
-      pt.angle += pt.spin;
-      ctx.translate(pt.x, pt.y);
-      ctx.rotate(pt.angle);
-      ctx.fillRect(-pt.size / 2, -pt.size / 3, pt.size, pt.size * 0.65);
-    } else {
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    pt.angle += pt.spin;
+    ctx.translate(pt.x, pt.y);
+    ctx.rotate(pt.angle);
+    ctx.fillRect(-pt.size / 2, -pt.size / 3, pt.size, pt.size * 0.65);
     ctx.restore();
   }
 
@@ -509,7 +845,7 @@ function openExperience() {
     overlay.classList.add("is-opened");
     document.body.classList.remove("is-locked");
     playChime(587);
-    fireSalvo(4);
+    fireGrandOpeningShow();
     burstRedConfetti(width * 0.5, height * 0.35);
   }, ordered.length * 130 + 300);
 }
@@ -544,7 +880,7 @@ soundToggle.addEventListener("click", () => {
 
 document.getElementById("burst-fireworks-btn").addEventListener("click", () => {
   ensureAudio();
-  fireSalvo(3);
+  fireSalvo(7);
 });
 
 if (!REDUCED_MOTION) {
