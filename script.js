@@ -1182,7 +1182,7 @@ bcClearBtn.addEventListener("click", () => {
 
 refillBtn.addEventListener("click", () => {
   updateWallet(wallet + 500);
-  bcMessage.textContent = "Bà nội vừa lì xì thêm 500 Xu Lộc! Chơi tiếp nào 😄";
+  bcMessage.textContent = "Quân vừa lì xì thêm 500 Xu Lộc! Chơi tiếp nào 😄";
   playChime(740);
 });
 
