@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="vi" data-vibe="bac">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Xuân Đinh Mùi 2027 — Thiệp & Hội Chợ Tết</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="is-locked">
+  <!-- Ánh sáng bóng sơn mài di chuyển theo chuột -->
+  <div id="lacquer-sheen" class="lacquer-sheen" aria-hidden="true"></div>
+
+  <!-- Lớp Canvas: Bụi vàng, cánh hoa Đào/Mai rơi, pháo giấy & pháo hoa -->
+  <canvas id="tet-canvas" aria-hidden="true"></canvas>
+
+  <!-- Đèn lồng hai bên -->
+  <div class="lantern lantern-left" aria-hidden="true">
+    <svg viewBox="0 0 80 156" fill="none">
+      <line x1="40" y1="0" x2="40" y2="26" stroke="#f2c97d" stroke-width="2" />
+      <rect x="27" y="24" width="26" height="8" rx="2" fill="#f2c97d" />
+      <ellipse cx="40" cy="66" rx="28" ry="36" fill="url(#lgL)" stroke="#f2c97d" stroke-width="1.5" />
+      <path d="M40 30C25 44 25 88 40 102M40 30C55 44 55 88 40 102" stroke="#f2c97d" stroke-opacity="0.45" stroke-width="1.2" />
+      <rect x="27" y="100" width="26" height="8" rx="2" fill="#f2c97d" />
+      <line x1="40" y1="108" x2="40" y2="152" stroke="#f2c97d" stroke-width="2.5" stroke-linecap="round" />
+      <line x1="34" y1="108" x2="31" y2="142" stroke="#d9443f" stroke-width="2" stroke-linecap="round" />
+      <line x1="46" y1="108" x2="49" y2="142" stroke="#d9443f" stroke-width="2" stroke-linecap="round" />
+      <defs>
+        <radialGradient id="lgL" cx="50%" cy="38%" r="62%">
+          <stop offset="0%" stop-color="#e5433c" />
+          <stop offset="100%" stop-color="#760f16" />
+        </radialGradient>
+      </defs>
+    </svg>
+  </div>
+  <div class="lantern lantern-right" aria-hidden="true">
+    <svg viewBox="0 0 80 156" fill="none">
+      <line x1="40" y1="0" x2="40" y2="26" stroke="#f2c97d" stroke-width="2" />
+      <rect x="27" y="24" width="26" height="8" rx="2" fill="#f2c97d" />
+      <ellipse cx="40" cy="66" rx="28" ry="36" fill="url(#lgR)" stroke="#f2c97d" stroke-width="1.5" />
+      <path d="M40 30C25 44 25 88 40 102M40 30C55 44 55 88 40 102" stroke="#f2c97d" stroke-opacity="0.45" stroke-width="1.2" />
+      <rect x="27" y="100" width="26" height="8" rx="2" fill="#f2c97d" />
+      <line x1="40" y1="108" x2="40" y2="152" stroke="#f2c97d" stroke-width="2.5" stroke-linecap="round" />
+      <line x1="34" y1="108" x2="31" y2="142" stroke="#d9443f" stroke-width="2" stroke-linecap="round" />
+      <line x1="46" y1="108" x2="49" y2="142" stroke="#d9443f" stroke-width="2" stroke-linecap="round" />
+      <defs>
+        <radialGradient id="lgR" cx="50%" cy="38%" r="62%">
+          <stop offset="0%" stop-color="#e5433c" />
+          <stop offset="100%" stop-color="#760f16" />
+        </radialGradient>
+      </defs>
+    </svg>
+  </div>
+
+  <!-- ========================================================
+       MÀN MỞ ĐẦU: CỔNG SƠN MÀI ĐÔI & BAO LÌ XÌ KHAI XUÂN
+       ======================================================== -->
+  <div id="opening-overlay" class="opening-overlay" role="dialog" aria-modal="true" aria-label="Khai xuân 2027">
+    <div class="lacquer-door door-left" aria-hidden="true">
+      <div class="door-frame"></div>
+    </div>
+    <div class="lacquer-door door-right" aria-hidden="true">
+      <div class="door-frame"></div>
+    </div>
+
+    <!-- Song Dương Khai Xuân: 2 Dê Vàng 3D xuất hiện từ 2 bên + mây mù huyền ảo -->
+    <canvas id="dragon-canvas" class="dragon-canvas" aria-hidden="true"></canvas>
+    <div class="goat-guardian goat-left" id="goat-left" aria-hidden="true">
+      <img src="goat-guardian.jpg" alt="" class="goat-img" />
+    </div>
+    <div class="goat-guardian goat-right" id="goat-right" aria-hidden="true">
+      <img src="goat-guardian.jpg" alt="" class="goat-img" />
+    </div>
+
+    <div class="opening-center" id="opening-center">
+      <p class="opening-kicker">Xuân Đinh Mùi • 2027</p>
+
+      <div class="lixi-stage">
+        <div class="lixi-envelope">
+          <div class="lixi-flap"></div>
+          <div class="lixi-seal" aria-hidden="true">Lộc</div>
+          <div class="lixi-content">
+            <span class="lixi-to-label">Trân trọng gửi</span>
+            <strong class="lixi-to-name" id="opening-name">Bạn thân mến</strong>
+          </div>
+          <div class="lixi-gold-border"></div>
+        </div>
+
+        <div class="firecracker-chain" aria-hidden="true">
+          <span class="cracker"></span>
+          <span class="cracker"></span>
+          <span class="cracker"></span>
+          <span class="cracker"></span>
+          <span class="cracker"></span>
+        </div>
+      </div>
+
+      <button id="open-tet-btn" class="btn-seal" type="button">
+        <span id="seal-label">Đốt pháo &amp; Mở cổng Xuân</span>
+      </button>
+      <p class="opening-hint">Mẹo: Chạm bất kỳ đâu trên nền sau khi mở để bắn pháo hoa.</p>
+    </div>
+  </div>
+
+  <!-- Thanh điều hướng trên cùng -->
+  <header class="topbar">
+    <a href="#top" class="brand">Xuân 2027</a>
+    <div class="topbar-actions">
+      <div class="wallet-pill" title="Xu Lộc dùng để chơi Bầu Cua">
+        <span>Xu Lộc:</span>
+        <strong id="wallet-balance">1.000</strong>
+      </div>
+      <div class="vibe-switch" role="group" aria-label="Chọn sắc hoa Tết">
+        <button type="button" class="vibe-btn is-active" data-set-vibe="bac" aria-pressed="true">Đào Bắc</button>
+        <button type="button" class="vibe-btn" data-set-vibe="nam" aria-pressed="false">Mai Nam</button>
+      </div>
+      <button id="sound-toggle" class="icon-btn" type="button" aria-pressed="false">Âm thanh: Tắt</button>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <!-- 1. HERO ĐẬM SẮC TẾT -->
+    <section class="hero" aria-labelledby="hero-title">
+      <p class="hero-kicker" id="hero-kicker">Cung chúc tân xuân • An khang thịnh vượng</p>
+      <h1 id="hero-title" class="display-title">
+        Chúc Mừng<br />Năm Mới <span class="gold-text">2027</span>
+      </h1>
+      <p class="hero-lead">
+        Tạm biệt năm cũ, chúc cả hội một năm mới thật rực rỡ, bình an, túi lúc nào cũng rủng rỉnh và luôn giữ nụ cười trên môi.
+      </p>
+
+      <div class="couplet-strip" aria-label="Câu đối đầu năm">
+        <span>Năm mới bình an, vạn sự như ý</span>
+        <span class="couplet-dot" aria-hidden="true">❖</span>
+        <span>Xuân về rạng rỡ, tình bạn bền lâu</span>
+      </div>
+
+      <!-- Đồng hồ đếm ngược tới Giao thừa 01/01/2027 -->
+      <div class="countdown" id="countdown" aria-live="polite">
+        <div class="time-unit">
+          <span class="time-value" id="cd-days">00</span>
+          <span class="time-label">ngày</span>
+        </div>
+        <div class="time-sep">:</div>
+        <div class="time-unit">
+          <span class="time-value" id="cd-hours">00</span>
+          <span class="time-label">giờ</span>
+        </div>
+        <div class="time-sep">:</div>
+        <div class="time-unit">
+          <span class="time-value" id="cd-minutes">00</span>
+          <span class="time-label">phút</span>
+        </div>
+        <div class="time-sep">:</div>
+        <div class="time-unit">
+          <span class="time-value" id="cd-seconds">00</span>
+          <span class="time-label">giây</span>
+        </div>
+      </div>
+
+      <p class="celebrate-pill" id="celebrate-banner" hidden>
+        Chúc mừng năm mới 2027! Chạm khắp bầu trời để tự tay bắn pháo hoa nhé.
+      </p>
+
+      <div class="hero-actions">
+        <a href="#games-section" class="btn btn-gold">Vào Hội Chợ Tết</a>
+        <a href="#card-section" class="btn btn-outline">Đọc thiệp chúc</a>
+        <button id="burst-fireworks-btn" class="btn btn-outline" type="button">Đốt pháo hoa</button>
+      </div>
+    </section>
+
+    <!-- 2. THIỆP GIẤY DÓ CÁ NHÂN HÓA -->
+    <section id="card-section" class="panel paper-panel" aria-labelledby="card-title">
+      <div class="paper-corner tl" aria-hidden="true"></div>
+      <div class="paper-corner tr" aria-hidden="true"></div>
+      <div class="paper-corner bl" aria-hidden="true"></div>
+      <div class="paper-corner br" aria-hidden="true"></div>
+
+      <p class="panel-tag">Thiệp xuân giấy dó</p>
+      <h2 id="card-title" class="display-subtitle">Gửi <span id="friend-name-display">bạn</span>,</h2>
+      <p class="letter-body">
+        Cảm ơn vì đã đồng hành cùng nhau qua một năm 2026 thật nhiều kỷ niệm. Mong sang năm <strong>2027</strong>,
+        mọi dự định của bạn đều hanh thông, sức khỏe luôn dồi dào, ngủ thật ngon và bớt những đêm nghĩ nhiều.
+        Chúc tình bạn của chúng ta lúc nào cũng ấm áp, vui vẻ và sẵn sàng rủ nhau đi ăn uống bất cứ lúc nào!
+      </p>
+
+      <div class="inline-form">
+        <label for="name-input" class="sr-only">Nhập tên người nhận</label>
+        <input id="name-input" type="text" maxlength="32" placeholder="Nhập tên bạn để cá nhân hóa thiệp..." autocomplete="off" />
+        <button id="apply-name-btn" class="btn btn-crimson" type="button">Đổi tên</button>
+      </div>
+    </section>
+
+    <!-- 3. HỘI CHỢ TẾT: 3 TRÒ CHƠI DÂN GIAN TƯƠNG TÁC -->
+    <section id="games-section" class="panel lacquer-panel" aria-labelledby="games-title">
+      <p class="panel-tag gold">Hội chợ xuân 2027</p>
+      <h2 id="games-title" class="display-subtitle">Trò chơi dân gian ngày Tết</h2>
+      <p class="panel-note">Chơi giải trí lấy hên đầu năm cùng bạn bè — Xu Lộc thắng được dùng chung cho cả hội chợ.</p>
+
+      <!-- Thanh chọn trò chơi -->
+      <div class="game-tabs" role="tablist" aria-label="Chọn trò chơi Tết">
+        <button type="button" class="game-tab is-active" role="tab" aria-selected="true" data-tab="baucua">
+          Bầu Cua Tôm Cá
+        </button>
+        <button type="button" class="game-tab" role="tab" aria-selected="false" data-tab="xam">
+          Lắc Ống Xăm
+        </button>
+        <button type="button" class="game-tab" role="tab" aria-selected="false" data-tab="lixi">
+          Hái Lộc Lì Xì
+        </button>
+      </div>
+
+      <!-- TAB A: BẦU CUA TÔM CÁ -->
+      <div class="game-pane is-active" id="pane-baucua" role="tabpanel">
+        <div class="bc-top">
+          <div class="bc-bowl-stage">
+            <div class="bc-plate" id="bc-plate">
+              <div class="bc-dice-row" id="bc-dice-row" aria-live="polite">
+                <span class="bc-die">🦌</span>
+                <span class="bc-die">🍐</span>
+                <span class="bc-die">🦀</span>
+              </div>
+              <div class="bc-bowl-lid" id="bc-bowl-lid" aria-hidden="true">
+                <span>Tết 2027</span>
+              </div>
+            </div>
+          </div>
+          <div class="bc-status-col">
+            <p class="bc-message" id="bc-message">Chọn mệnh giá Xu rồi bấm vào linh vật bạn tin tưởng nhé!</p>
+            <div class="chip-row" role="group" aria-label="Chọn mức cược">
+              <button type="button" class="chip-btn is-active" data-chip="50">50</button>
+              <button type="button" class="chip-btn" data-chip="100">100</button>
+              <button type="button" class="chip-btn" data-chip="200">200</button>
+              <button type="button" class="chip-btn" data-chip="all">Tất tay</button>
+            </div>
+            <div class="bc-action-row">
+              <button id="bc-roll-btn" class="btn btn-gold" type="button">Xóc Bầu Cua</button>
+              <button id="bc-clear-btn" class="btn btn-outline" type="button">Xóa cược</button>
+              <button id="bc-refill-btn" class="btn btn-outline" type="button" hidden>Xin thêm 500 Xu</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bc-board" id="bc-board" aria-label="Bàn đặt cược Bầu Cua">
+          <button type="button" class="bc-cell" data-symbol="nai">
+            <span class="bc-emoji">🦌</span>
+            <span class="bc-name">Nai</span>
+            <span class="bc-bet-badge" data-bet-for="nai"></span>
+          </button>
+          <button type="button" class="bc-cell" data-symbol="bau">
+            <span class="bc-emoji">🍐</span>
+            <span class="bc-name">Bầu</span>
+            <span class="bc-bet-badge" data-bet-for="bau"></span>
+          </button>
+          <button type="button" class="bc-cell" data-symbol="ga">
+            <span class="bc-emoji">🐓</span>
+            <span class="bc-name">Gà</span>
+            <span class="bc-bet-badge" data-bet-for="ga"></span>
+          </button>
+          <button type="button" class="bc-cell" data-symbol="ca">
+            <span class="bc-emoji">🐟</span>
+            <span class="bc-name">Cá</span>
+            <span class="bc-bet-badge" data-bet-for="ca"></span>
+          </button>
+          <button type="button" class="bc-cell" data-symbol="cua">
+            <span class="bc-emoji">🦀</span>
+            <span class="bc-name">Cua</span>
+            <span class="bc-bet-badge" data-bet-for="cua"></span>
+          </button>
+          <button type="button" class="bc-cell" data-symbol="tom">
+            <span class="bc-emoji">🦐</span>
+            <span class="bc-name">Tôm</span>
+            <span class="bc-bet-badge" data-bet-for="tom"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB B: LẮC ỐNG XĂM -->
+      <div class="game-pane" id="pane-xam" role="tabpanel" hidden>
+        <div class="xam-stage">
+          <button id="shake-xam-btn" class="xam-tube-btn" type="button" aria-label="Lắc ống xăm xin quẻ">
+            <div class="xam-tube" id="xam-tube">
+              <div class="xam-sticks" aria-hidden="true">
+                <span class="stick s1"></span>
+                <span class="stick s2"></span>
+                <span class="stick s3"></span>
+                <span class="stick s4" id="pop-stick">Lộc</span>
+                <span class="stick s5"></span>
+              </div>
+              <div class="xam-body">
+                <span class="xam-label">Xăm<br />2027</span>
+              </div>
+            </div>
+            <span class="xam-hint">Bấm để lắc ống xăm</span>
+          </button>
+
+          <div class="fortune-slip" id="fortune-slip" aria-live="polite">
+            <span class="fortune-rank" id="fortune-rank">Chưa gieo quẻ</span>
+            <h3 class="fortune-heading" id="fortune-heading">Gieo một quẻ đầu năm nhé</h3>
+            <p class="fortune-desc" id="fortune-desc">
+              Mỗi que xăm là một lời chúc ấm áp pha chút hài hước dành riêng cho mùa xuân 2027.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB C: HÁI LỘC LÌ XÌ -->
+      <div class="game-pane" id="pane-lixi" role="tabpanel" hidden>
+        <div class="lixi-game-head">
+          <p class="panel-note" id="lixi-status">Chọn một bao lì xì bất kỳ để xem lộc đầu năm (có thể trúng Xu Lộc hoặc Voucher vui!)</p>
+          <button id="lixi-reset-btn" class="btn btn-outline btn-sm" type="button">Bày bộ lì xì mới</button>
+        </div>
+        <div class="lixi-grid" id="lixi-grid" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- 4. CÀNH HOA TREO LIỄN ĐIỀU ƯỚC -->
+    <section id="tree-section" class="panel lacquer-panel" aria-labelledby="tree-title">
+      <p class="panel-tag gold">Gửi gắm ước nguyện</p>
+      <h2 id="tree-title" class="display-subtitle">Cành hoa treo liễn 2027</h2>
+      <p class="panel-note">Viết một điều ước ngắn cho năm mới rồi treo thẻ liễn đỏ lên cành hoa nhé.</p>
+
+      <div class="blossom-tree" aria-label="Cành hoa xuân treo điều ước">
+        <svg class="branch-svg" viewBox="0 0 680 170" fill="none" aria-hidden="true">
+          <path d="M-10 40 C140 60, 260 30, 390 56 C510 80, 595 52, 690 34" stroke="#3b1914" stroke-width="11" stroke-linecap="round" />
+          <path d="M180 46 C205 88, 240 106, 282 116" stroke="#3b1914" stroke-width="6" stroke-linecap="round" />
+          <path d="M410 60 C445 94, 475 114, 520 120" stroke="#3b1914" stroke-width="5.5" stroke-linecap="round" />
+          <g class="blossom-group">
+            <circle cx="95" cy="46" r="10" /><circle cx="110" cy="40" r="7" />
+            <circle cx="176" cy="47" r="9" /><circle cx="242" cy="98" r="10" />
+            <circle cx="276" cy="114" r="8" /><circle cx="315" cy="43" r="11" />
+            <circle cx="332" cy="52" r="7" /><circle cx="408" cy="59" r="10" />
+            <circle cx="472" cy="108" r="9" /><circle cx="518" cy="120" r="8" />
+            <circle cx="570" cy="53" r="11" /><circle cx="622" cy="42" r="9" />
+          </g>
+        </svg>
+        <div id="wish-tags" class="wish-tags" aria-live="polite"></div>
+      </div>
+
+      <form id="wish-form" class="inline-form">
+        <label for="wish-input" class="sr-only">Điều ước treo lên cây</label>
+        <input id="wish-input" type="text" maxlength="48" placeholder="Ví dụ: Thi đỗ, ví dày, đi chơi cùng hội bạn..." required />
+        <button class="btn btn-gold" type="submit">Treo liễn đỏ</button>
+      </form>
+    </section>
+
+    <!-- 5. TẠO LINK GỬI RIÊNG CHO TỪNG NGƯỜI BẠN -->
+    <section class="panel share-panel" aria-labelledby="share-title">
+      <details>
+        <summary id="share-title" class="share-summary">Tạo link gửi riêng cho từng người bạn</summary>
+        <div class="share-body">
+          <p class="panel-note">
+            Gõ tên từng đứa bạn để tạo link riêng dạng <code>?to=Minh&amp;vibe=bac</code>. Khi họ mở lên, tên sẽ hiện sẵn ngay trên bao lì xì và thiệp chúc!
+          </p>
+          <div class="inline-form">
+            <label for="share-name-input" class="sr-only">Tên bạn muốn gửi</label>
+            <input id="share-name-input" type="text" maxlength="32" placeholder="Ví dụ: Minh, Linh, Nhóm 12A..." autocomplete="off" />
+            <button id="copy-link-btn" class="btn btn-outline" type="button">Copy link</button>
+          </div>
+          <p id="share-preview" class="share-preview"></p>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Xuân Đinh Mùi 2027 — Chúc một năm mới bình an, nhẹ lòng và thật nhiều niềm vui.</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
