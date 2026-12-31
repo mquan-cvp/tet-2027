@@ -1288,16 +1288,16 @@ wishForm.addEventListener("submit", (e) => {
 
 renderWishTags();
 
-// ---------- 14. Gửi lời chúc đầu năm cho Guân + Copy link chung ----------
+// ---------- 14. Gửi lời chúc đầu năm thẳng tới Gmail của Guân (FormSubmit AJAX) ----------
 const GUAN_WISH_KEY = "tet_2027_wishes_for_guan";
+const GUAN_FORMSUBMIT_URL = "https://formsubmit.co/ajax/minhquandz354@gmail.com";
 const guanWishForm = document.getElementById("guan-wish-form");
 const guanSenderInput = document.getElementById("guan-sender-input");
 const guanMessageInput = document.getElementById("guan-message-input");
+const guanSubmitBtn = document.getElementById("guan-submit-btn");
 const guanWishFeedback = document.getElementById("guan-wish-feedback");
 const guanWishWall = document.getElementById("guan-wish-wall");
-const copyGuanWishBtn = document.getElementById("copy-guan-wish-btn");
 const quickChips = document.querySelectorAll(".quick-chip");
-let lastGuanWishText = "";
 
 function loadGuanWishes() {
   try {
@@ -1353,42 +1353,55 @@ quickChips.forEach((chip) => {
 });
 
 if (guanWishForm) {
-  guanWishForm.addEventListener("submit", (e) => {
+  guanWishForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const sender = guanSenderInput.value.trim();
     const message = guanMessageInput.value.trim();
     if (!sender || !message) return;
 
+    const originalText = guanSubmitBtn.textContent;
+    guanSubmitBtn.disabled = true;
+    guanSubmitBtn.textContent = "Đang gửi tới Guân...";
+    guanWishFeedback.textContent = "";
+
     const now = new Date();
     const time = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
-    const next = [{ sender, message, time }, ...loadGuanWishes()].slice(0, 12);
-    saveGuanWishes(next);
-    renderGuanWishes();
 
-    lastGuanWishText = `🧧 Lời chúc Xuân Đinh Mùi 2027 gửi Guân từ ${sender}:\n"${message}"`;
-    copyGuanWishBtn.hidden = false;
-    guanWishFeedback.textContent = `Cảm ơn ${sender} nhiều nha! Bấm "Copy để gửi Mess / Zalo" để gửi thẳng lời chúc này cho Guân nhé 💛`;
-
-    guanMessageInput.value = "";
-    ensureAudio();
-    playChime(740);
-    burstRedConfetti(width * 0.5, height * 0.55);
-    fireSalvo(4);
-  });
-}
-
-if (copyGuanWishBtn) {
-  copyGuanWishBtn.addEventListener("click", async () => {
-    if (!lastGuanWishText) return;
     try {
-      await navigator.clipboard.writeText(lastGuanWishText);
-      copyGuanWishBtn.textContent = "Đã copy! Dán gửi Guân nhé";
+      const res = await fetch(GUAN_FORMSUBMIT_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          "Người gửi": sender,
+          "Lời chúc gửi Guân": message,
+          "Thời gian": `${time} - Xuân Đinh Mùi 2027`,
+          _subject: `🧧 Lời chúc Tết 2027 từ ${sender}`,
+          _template: "table",
+          _captcha: "false",
+        }),
+      });
+
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+      const next = [{ sender, message, time }, ...loadGuanWishes()].slice(0, 12);
+      saveGuanWishes(next);
+      renderGuanWishes();
+
+      guanMessageInput.value = "";
+      guanWishFeedback.textContent = `Đã gửi lời chúc của ${sender} tới Gmail của Guân thành công! Cảm ơn bạn nhiều nha 💛`;
+      ensureAudio();
+      playChime(740);
+      burstRedConfetti(width * 0.5, height * 0.55);
+      fireSalvo(4);
     } catch {
-      copyGuanWishBtn.textContent = "Hãy copy lời chúc bên dưới";
+      guanWishFeedback.textContent = "Mạng hơi chập chờn nên chưa gửi được, bạn bấm gửi lại giúp Guân nhé!";
+    } finally {
+      guanSubmitBtn.disabled = false;
+      guanSubmitBtn.textContent = originalText;
     }
-    setTimeout(() => {
-      copyGuanWishBtn.textContent = "Copy để gửi Mess / Zalo";
-    }, 2400);
   });
 }
 
