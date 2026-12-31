@@ -177,7 +177,7 @@ body.is-locked {
   opacity: 0;
 }
 
-/* 2 tầng mây mù trắng xóa (trước & sau 2 con dê tạo chiều sâu 3D) */
+/* 2 tầng hình mây trắng chạy đối chiều (trái -> phải & phải -> trái) */
 .mist-canvas {
   position: absolute;
   inset: 0;
@@ -194,11 +194,11 @@ body.is-locked {
   opacity: 0;
 }
 
-/* Song Dương Khai Xuân: 2 con Dê Vàng 3D chuyển động qua lại uy nghi trong mây */
+/* Song Dương Khai Xuân: 2 con Dê Vàng 3D nổi bật sắc nét trên nền mây */
 .goat-guardian {
   position: absolute;
-  top: 50%;
-  width: clamp(250px, 35vw, 480px);
+  top: 49%;
+  width: clamp(260px, 36vw, 495px);
   z-index: 3;
   pointer-events: none;
   mix-blend-mode: screen;
@@ -210,42 +210,42 @@ body.is-locked {
   width: 100%;
   height: auto;
   display: block;
-  filter: brightness(1.14) contrast(1.06);
+  filter: brightness(1.22) contrast(1.16) saturate(1.18);
 }
 
 .goat-left {
   left: max(1vw, calc(50% - 565px));
   transform: translate(0, -50%);
   animation: goatEnterLeft 1.1s cubic-bezier(0.22, 1, 0.36, 1) both,
-             goatGlideLeft 6.2s ease-in-out 1.1s infinite;
+             goatGlideLeft 5.8s ease-in-out 1.1s infinite;
 }
 
 .goat-right {
   right: max(1vw, calc(50% - 565px));
   transform: translate(0, -50%) scaleX(-1);
   animation: goatEnterRight 1.1s cubic-bezier(0.22, 1, 0.36, 1) both,
-             goatGlideRight 6.2s ease-in-out 1.1s infinite;
+             goatGlideRight 5.8s ease-in-out 1.1s infinite;
 }
 
 @keyframes goatEnterLeft {
   0% { opacity: 0; transform: translate(-120px, -46%) scale(0.9); }
-  100% { opacity: 0.98; transform: translate(-22px, -50%) scale(1); }
+  100% { opacity: 1; transform: translate(-24px, -50%) scale(1); }
 }
 
 @keyframes goatEnterRight {
   0% { opacity: 0; transform: translate(120px, -46%) scaleX(-1) scale(0.9); }
-  100% { opacity: 0.98; transform: translate(22px, -50%) scaleX(-1) scale(1); }
+  100% { opacity: 1; transform: translate(24px, -50%) scaleX(-1) scale(1); }
 }
 
-/* Chuyển động lướt qua lại nhịp nhàng xuyên qua mây mù */
+/* Chuyển động lướt qua lại nhịp nhàng nổi bật giữa tầng mây */
 @keyframes goatGlideLeft {
-  0%, 100% { transform: translate(-26px, -50%) rotate(-1.5deg) scale(0.99); }
-  50% { transform: translate(32px, -54%) rotate(2.2deg) scale(1.045); }
+  0%, 100% { transform: translate(-28px, -50%) rotate(-1.6deg) scale(1); }
+  50% { transform: translate(34px, -54%) rotate(2.2deg) scale(1.05); }
 }
 
 @keyframes goatGlideRight {
-  0%, 100% { transform: translate(26px, -50%) scaleX(-1) rotate(-1.5deg) scale(0.99); }
-  50% { transform: translate(-32px, -54%) scaleX(-1) rotate(2.2deg) scale(1.045); }
+  0%, 100% { transform: translate(28px, -50%) scaleX(-1) rotate(-1.6deg) scale(1); }
+  50% { transform: translate(-34px, -54%) scaleX(-1) rotate(2.2deg) scale(1.05); }
 }
 
 .opening-overlay.is-opened .goat-left {

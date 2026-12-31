@@ -293,7 +293,7 @@ function draw() {
 }
 draw();
 
-// ---------- 4. Màn mở đầu: Mây mù trắng xóa 2 tầng (trước/sau Dê Vàng) + Bụi vàng lộng lẫy ----------
+// ---------- 4. Màn mở đầu: Hình mây trắng chạy 2 chiều (trái -> phải & phải -> trái) làm nổi bật 2 Dê Vàng ----------
 const overlay = document.getElementById("opening-overlay");
 const openTetBtn = document.getElementById("open-tet-btn");
 const sealLabel = document.getElementById("seal-label");
@@ -310,21 +310,15 @@ let emberSparks = [];
 let mistWidth = 0;
 let mistHeight = 0;
 
-function makeCloudBand(count, opts) {
-  return Array.from({ length: count }, () => ({
-    x: Math.random() * (mistWidth + 400) - 200,
+function createStylizedCloud(dir, opts) {
+  return {
+    x: Math.random() * (mistWidth + 420) - 210,
     y: mistHeight * (opts.minY + Math.random() * (opts.maxY - opts.minY)),
-    rx: opts.minRx + Math.random() * (opts.maxRx - opts.minRx),
-    ry: opts.minRy + Math.random() * (opts.maxRy - opts.minRy),
-    vx: (Math.random() > 0.5 ? 1 : -1) * (opts.minVx + Math.random() * opts.maxVx),
+    scale: opts.minScale + Math.random() * (opts.maxScale - opts.minScale),
+    vx: dir * (opts.minSpeed + Math.random() * (opts.maxSpeed - opts.minSpeed)),
     alpha: opts.minAlpha + Math.random() * (opts.maxAlpha - opts.minAlpha),
     phase: Math.random() * Math.PI * 2,
-    puffs: [
-      { ox: -0.34, oy: 0.08, s: 0.74 },
-      { ox: 0, oy: -0.06, s: 1.0 },
-      { ox: 0.36, oy: 0.1, s: 0.78 },
-    ],
-  }));
+  };
 }
 
 function initMist() {
@@ -342,23 +336,27 @@ function initMist() {
     c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
   });
 
-  // Tầng mây trắng xóa phía sau 2 con dê (phủ rộng toàn khung)
-  backClouds = makeCloudBand(REDUCED_MOTION ? 10 : 22, {
-    minY: 0.12, maxY: 0.92,
-    minRx: 190, maxRx: 360,
-    minRy: 85, maxRy: 165,
-    minVx: 0.25, maxVx: 0.45,
-    minAlpha: 0.18, maxAlpha: 0.34,
-  });
+  // Tầng mây trắng rõ dáng phía sau 2 con dê: nửa chạy trái->phải, nửa chạy phải->trái
+  const backCount = REDUCED_MOTION ? 8 : 16;
+  backClouds = Array.from({ length: backCount }, (_, i) =>
+    createStylizedCloud(i % 2 === 0 ? 1 : -1, {
+      minY: 0.14, maxY: 0.84,
+      minScale: 0.75, maxScale: 1.45,
+      minSpeed: 0.45, maxSpeed: 1.05,
+      minAlpha: 0.24, maxAlpha: 0.42,
+    })
+  );
 
-  // Tầng mây trắng xóa dày cuộn phía trước chân dê & mép dưới
-  frontClouds = makeCloudBand(REDUCED_MOTION ? 8 : 18, {
-    minY: 0.64, maxY: 1.04,
-    minRx: 210, maxRx: 390,
-    minRy: 85, maxRy: 170,
-    minVx: 0.45, maxVx: 0.85,
-    minAlpha: 0.26, maxAlpha: 0.46,
-  });
+  // Tầng mây trắng sát mép dưới (dưới chân dê, KHÔNG che mờ thân dê!) chạy đối chiều 2 bên
+  const frontCount = REDUCED_MOTION ? 6 : 12;
+  frontClouds = Array.from({ length: frontCount }, (_, i) =>
+    createStylizedCloud(i % 2 === 0 ? 1 : -1, {
+      minY: 0.83, maxY: 0.99,
+      minScale: 0.95, maxScale: 1.75,
+      minSpeed: 0.8, maxSpeed: 1.55,
+      minAlpha: 0.42, maxAlpha: 0.68,
+    })
+  );
 }
 
 if (mistFrontCanvas && fctx) {
@@ -366,39 +364,56 @@ if (mistFrontCanvas && fctx) {
   initMist();
 }
 
-function renderCloudLayer(targetCtx, list, frameIdx, tintGold = false) {
+// Vẽ 1 đám mây trắng rõ dáng (hình mây bồng bềnh có viền sáng ánh kim nhẹ)
+function drawCloudShape(targetCtx, c, frameIdx) {
+  const bob = Math.sin(frameIdx * 0.014 + c.phase) * 5;
+  const s = c.scale;
+
+  targetCtx.save();
+  targetCtx.translate(c.x, c.y + bob);
+  targetCtx.scale(s, s);
+  targetCtx.globalAlpha = c.alpha;
+
+  // Thân mây trắng bồng bềnh nhiều múi rõ hình
+  const grad = targetCtx.createLinearGradient(0, -48, 0, 28);
+  grad.addColorStop(0, "#ffffff");
+  grad.addColorStop(0.65, "#f7f1ea");
+  grad.addColorStop(1, "rgba(255, 240, 224, 0.25)");
+  targetCtx.fillStyle = grad;
+
+  targetCtx.beginPath();
+  targetCtx.moveTo(-112, 18);
+  targetCtx.bezierCurveTo(-132, 18, -134, -8, -106, -12);
+  targetCtx.bezierCurveTo(-102, -34, -74, -44, -52, -30);
+  targetCtx.bezierCurveTo(-40, -56, 2, -62, 22, -38);
+  targetCtx.bezierCurveTo(44, -54, 82, -42, 86, -16);
+  targetCtx.bezierCurveTo(118, -14, 126, 18, 98, 18);
+  targetCtx.closePath();
+  targetCtx.fill();
+
+  // Viền sáng vàng kem nhẹ trên đỉnh mây để hòa tông sơn mài Tết
+  targetCtx.strokeStyle = "rgba(255, 242, 212, 0.55)";
+  targetCtx.lineWidth = 1.4;
+  targetCtx.stroke();
+
+  // Đuôi mây cuộn mềm phía dưới
+  targetCtx.globalAlpha = c.alpha * 0.45;
+  targetCtx.fillStyle = "#ffffff";
+  targetCtx.beginPath();
+  targetCtx.ellipse(-18, 18, 92, 12, 0, 0, Math.PI * 2);
+  targetCtx.fill();
+
+  targetCtx.restore();
+}
+
+function updateAndDrawClouds(targetCtx, list, frameIdx) {
   if (!targetCtx) return;
   for (const c of list) {
     c.x += REDUCED_MOTION ? c.vx * 0.2 : c.vx;
-    if (c.x - c.rx * 1.4 > mistWidth + 100) c.x = -c.rx * 1.4 - 60;
-    if (c.x + c.rx * 1.4 < -100) c.x = mistWidth + c.rx * 1.4 + 60;
-
-    const bob = Math.sin(frameIdx * 0.01 + c.phase) * 9;
-    for (const pf of c.puffs) {
-      const px = c.x + pf.ox * c.rx;
-      const py = c.y + bob + pf.oy * c.ry;
-      const rx = c.rx * pf.s;
-      const ry = c.ry * pf.s;
-
-      targetCtx.save();
-      targetCtx.translate(px, py);
-      targetCtx.scale(1, ry / rx);
-      const grad = targetCtx.createRadialGradient(0, 0, rx * 0.06, 0, 0, rx);
-      if (tintGold) {
-        grad.addColorStop(0, `rgba(255, 252, 244, ${c.alpha})`);
-        grad.addColorStop(0.45, `rgba(255, 240, 214, ${c.alpha * 0.58})`);
-        grad.addColorStop(1, "rgba(255, 240, 214, 0)");
-      } else {
-        grad.addColorStop(0, `rgba(255, 255, 255, ${c.alpha})`);
-        grad.addColorStop(0.48, `rgba(246, 242, 240, ${c.alpha * 0.62})`);
-        grad.addColorStop(1, "rgba(255, 255, 255, 0)");
-      }
-      targetCtx.fillStyle = grad;
-      targetCtx.beginPath();
-      targetCtx.arc(0, 0, rx, 0, Math.PI * 2);
-      targetCtx.fill();
-      targetCtx.restore();
-    }
+    const margin = 175 * c.scale;
+    if (c.vx > 0 && c.x - margin > mistWidth + 40) c.x = -margin - 20;
+    if (c.vx < 0 && c.x + margin < -40) c.x = mistWidth + margin + 20;
+    drawCloudShape(targetCtx, c, frameIdx);
   }
 }
 
@@ -412,29 +427,38 @@ function drawOpeningMist() {
   fctx.clearRect(0, 0, mistWidth, mistHeight);
 
   if (!hasOpened) {
-    // Vẽ mây trắng xóa tầng sau
-    renderCloudLayer(bctx, backClouds, mistFrame, true);
+    // 1. Vẽ tầng hình mây trắng chạy 2 chiều phía sau 2 con dê
+    updateAndDrawClouds(bctx, backClouds, mistFrame);
 
-    // Màn sương trắng mềm sát mép dưới tạo cảm giác bồng lai tiên cảnh
-    const floorMist = fctx.createLinearGradient(0, mistHeight * 0.68, 0, mistHeight);
-    floorMist.addColorStop(0, "rgba(255, 255, 255, 0)");
-    floorMist.addColorStop(0.55, "rgba(255, 250, 246, 0.24)");
-    floorMist.addColorStop(1, "rgba(255, 255, 255, 0.52)");
-    fctx.fillStyle = floorMist;
-    fctx.fillRect(0, mistHeight * 0.68, mistWidth, mistHeight * 0.32);
+    // 2. Vầng tối đỏ sơn mài nhẹ sau lưng 2 con dê giúp thân dê vàng nổi bật hẳn lên trên mây trắng
+    if (bctx) {
+      const leftX = Math.max(mistWidth * 0.17, mistWidth * 0.5 - 350);
+      const rightX = Math.min(mistWidth * 0.83, mistWidth * 0.5 + 350);
+      const goatY = mistHeight * 0.49;
+      [leftX, rightX].forEach((gx) => {
+        const spot = bctx.createRadialGradient(gx, goatY, 20, gx, goatY, 230);
+        spot.addColorStop(0, "rgba(44, 6, 11, 0.72)");
+        spot.addColorStop(0.65, "rgba(44, 6, 11, 0.28)");
+        spot.addColorStop(1, "rgba(44, 6, 11, 0)");
+        bctx.fillStyle = spot;
+        bctx.beginPath();
+        bctx.arc(gx, goatY, 230, 0, Math.PI * 2);
+        bctx.fill();
+      });
+    }
 
-    // Vẽ mây trắng xóa tầng trước cuộn qua chân dê
-    renderCloudLayer(fctx, frontClouds, mistFrame * 1.25, false);
+    // 3. Vẽ tầng hình mây trắng chạy đối chiều sát mép dưới (dưới chân dê)
+    updateAndDrawClouds(fctx, frontClouds, mistFrame * 1.2);
 
-    // Hạt ánh kim & bụi sao lấp lánh bay xuyên qua mây trắng
+    // 4. Bụi ánh kim vàng lấp lánh bay lên
     if (!REDUCED_MOTION) {
       for (let k = 0; k < 2; k++) {
         emberSparks.push({
           x: Math.random() * mistWidth,
           y: mistHeight * (0.25 + Math.random() * 0.75),
-          vx: (Math.random() - 0.5) * 0.7,
-          vy: -0.45 - Math.random() * 0.95,
-          r: 1.2 + Math.random() * 2.2,
+          vx: (Math.random() - 0.5) * 0.65,
+          vy: -0.45 - Math.random() * 0.9,
+          r: 1.2 + Math.random() * 2.1,
           alpha: 0.95,
           color: Math.random() > 0.35 ? "#fff4cc" : "#f2c97d",
         });
