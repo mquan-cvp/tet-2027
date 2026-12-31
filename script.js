@@ -1425,7 +1425,7 @@ if (guanWishForm) {
       renderGuanWishes();
       guanMessageInput.value = "";
       guanWishFeedback.textContent =
-        extraMsg || `Đã gửi lời chúc của ${sender} tới Gmail của Guân thành công! Cảm ơn bạn nhiều nha 💛`;
+        extraMsg || `Guân đã nhận được lời chúc của ${sender} rồi! Cảm ơn bạn nhiều nha 💛`;
       ensureAudio();
       playChime(740);
       burstRedConfetti(width * 0.5, height * 0.55);
