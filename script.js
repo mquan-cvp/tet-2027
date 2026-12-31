@@ -1486,15 +1486,16 @@ if (guanWishForm) {
 
     const now = new Date();
     const time = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    const timeSec = `${time}:${pad(now.getSeconds())}`;
 
     try {
       const formData = new FormData();
       formData.append("access_key", WEB3FORMS_KEY);
-      formData.append("subject", `🧧 Lời chúc Tết 2027 từ ${sender}`);
-      formData.append("from_name", `${sender} (Web Tết 2027)`);
+      formData.append("subject", `Loi chuc Tet 2027 tu ${sender} (${timeSec})`);
+      formData.append("from_name", "Web Tet 2027");
       formData.append("name", sender);
       formData.append("message", message);
-      formData.append("time", `${time} - Xuân Đinh Mùi 2027`);
+      formData.append("time", `${timeSec} - Xuan Dinh Mui 2027`);
 
       const res = await fetch(WEB3FORMS_URL, {
         method: "POST",
