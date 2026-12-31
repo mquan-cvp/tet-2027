@@ -643,8 +643,68 @@ let hasOpened = false;
 let backClouds = [];
 let frontClouds = [];
 let emberSparks = [];
+let openingRockets = [];
+let openingSparks = [];
 let mistWidth = 0;
 let mistHeight = 0;
+
+function launchOpeningRocket(tx, ty) {
+  const startX = tx + (Math.random() - 0.5) * 110;
+  const startY = mistHeight + 10;
+  const pal = FIREWORK_PALETTES[Math.floor(Math.random() * FIREWORK_PALETTES.length)];
+  const life = 28 + Math.floor(Math.random() * 12);
+  const gravity = 0.16;
+  const vx = (tx - startX) / life;
+  const vy = (ty - startY - 0.5 * gravity * life * life) / life;
+  openingRockets.push({ x: startX, y: startY, vx, vy, gravity, life, pal, trail: [] });
+  playWhoosh();
+}
+
+function burstOpeningFirework(x, y, pal) {
+  const count = REDUCED_MOTION ? 24 : 58;
+  for (let i = 0; i < count; i++) {
+    const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.16;
+    const sp = 1.6 + Math.random() * 4.4;
+    openingSparks.push({
+      x, y, px: x, py: y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp,
+      size: 1.8 + Math.random() * 1.6,
+      color: pal[i % pal.length],
+      alpha: 1,
+      decay: 0.014 + Math.random() * 0.01,
+    });
+  }
+  playBoom(0.14);
+}
+
+// Bấm bất kỳ đâu trên màn mở đầu (trừ nút bấm) để bắn pháo hoa nở ngay!
+if (overlay) {
+  overlay.addEventListener("pointerdown", (e) => {
+    if (hasOpened) return;
+    if (e.target.closest("button")) return;
+    ensureAudio();
+    launchOpeningRocket(e.clientX, e.clientY);
+  });
+}
+
+// Pháo hoa tự động nhẹ trên màn mở đầu cho rộn ràng
+if (!REDUCED_MOTION) {
+  setTimeout(() => {
+    if (!hasOpened && mistWidth) {
+      launchOpeningRocket(mistWidth * 0.24, mistHeight * 0.22);
+      setTimeout(() => !hasOpened && launchOpeningRocket(mistWidth * 0.76, mistHeight * 0.2), 380);
+    }
+  }, 900);
+
+  setInterval(() => {
+    if (hasOpened || document.hidden || !mistWidth) return;
+    if (Math.random() < 0.75) {
+      const rx = Math.random() < 0.5 ? 0.14 + Math.random() * 0.24 : 0.62 + Math.random() * 0.24;
+      launchOpeningRocket(mistWidth * rx, mistHeight * (0.14 + Math.random() * 0.26));
+    }
+  }, 2600);
+}
 
 function createStylizedCloud(dir, opts) {
   return {
@@ -756,7 +816,7 @@ function updateAndDrawClouds(targetCtx, list, frameIdx) {
 let mistFrame = 0;
 function drawOpeningMist() {
   if (!mistFrontCanvas || !fctx) return;
-  if (hasOpened && emberSparks.length === 0) return;
+  if (hasOpened && emberSparks.length === 0 && openingRockets.length === 0 && openingSparks.length === 0) return;
 
   mistFrame += 1;
   if (bctx) bctx.clearRect(0, 0, mistWidth, mistHeight);
@@ -801,6 +861,65 @@ function drawOpeningMist() {
       }
     }
   }
+
+  // Vẽ pháo hoa tương tác ngay trên màn mở đầu
+  fctx.save();
+  fctx.globalCompositeOperation = "lighter";
+  for (let i = openingRockets.length - 1; i >= 0; i--) {
+    const r = openingRockets[i];
+    r.trail.push({ x: r.x, y: r.y });
+    if (r.trail.length > 12) r.trail.shift();
+    r.x += r.vx;
+    r.y += r.vy;
+    r.vy += r.gravity;
+    r.life -= 1;
+
+    for (let t = 1; t < r.trail.length; t++) {
+      const ratio = t / r.trail.length;
+      fctx.strokeStyle = r.pal[0];
+      fctx.globalAlpha = ratio * 0.85;
+      fctx.lineWidth = ratio * 3;
+      fctx.beginPath();
+      fctx.moveTo(r.trail[t - 1].x, r.trail[t - 1].y);
+      fctx.lineTo(r.trail[t].x, r.trail[t].y);
+      fctx.stroke();
+    }
+    fctx.globalAlpha = 1;
+    fctx.fillStyle = "#ffffff";
+    fctx.beginPath();
+    fctx.arc(r.x, r.y, 2.8, 0, Math.PI * 2);
+    fctx.fill();
+
+    if (r.life <= 0) {
+      burstOpeningFirework(r.x, r.y, r.pal);
+      openingRockets.splice(i, 1);
+    }
+  }
+
+  for (let i = openingSparks.length - 1; i >= 0; i--) {
+    const sp = openingSparks[i];
+    sp.px = sp.x;
+    sp.py = sp.y;
+    sp.x += sp.vx;
+    sp.y += sp.vy;
+    sp.vy += 0.055;
+    sp.vx *= 0.972;
+    sp.vy *= 0.972;
+    sp.alpha -= hasOpened ? 0.05 : sp.decay;
+    if (sp.alpha <= 0) {
+      openingSparks.splice(i, 1);
+      continue;
+    }
+    fctx.globalAlpha = Math.max(0, sp.alpha);
+    fctx.strokeStyle = sp.color;
+    fctx.lineWidth = sp.size;
+    fctx.lineCap = "round";
+    fctx.beginPath();
+    fctx.moveTo(sp.px, sp.py);
+    fctx.lineTo(sp.x, sp.y);
+    fctx.stroke();
+  }
+  fctx.restore();
 
   for (let i = emberSparks.length - 1; i >= 0; i--) {
     const sp = emberSparks[i];
@@ -926,14 +1045,14 @@ const heroKicker = document.getElementById("hero-kicker");
 function setFriendName(raw) {
   const clean = raw.trim();
   if (!clean) {
-    openingName.textContent = "Tất cả bạn bè";
-    friendNameDisplay.textContent = "tất cả mọi người";
-    heroKicker.textContent = "Guân chúc Tết • Gửi tới tất cả mọi người";
+    openingName.textContent = "Chúc Mừng Năm Mới";
+    friendNameDisplay.textContent = "bạn";
+    heroKicker.textContent = "Cung chúc tân xuân • An khang thịnh vượng";
     return;
   }
   openingName.textContent = clean;
   friendNameDisplay.textContent = clean;
-  heroKicker.textContent = `Guân chúc Tết • Gửi riêng ${clean}`;
+  heroKicker.textContent = `Cung chúc tân xuân • Gửi ${clean}`;
 }
 
 const params = new URLSearchParams(window.location.search);
@@ -1178,12 +1297,12 @@ shakeXamBtn.addEventListener("click", () => {
 
 // ---------- 12. GAME 3: HÁI LỘC LÌ XÌ MAY MẮN ----------
 const LIXI_POOL = [
-  { title: "+300 Xu Lộc", note: "Cộng thẳng vào ví chơi Bầu Cua!", xu: 300 },
-  { title: "+500 Xu Lộc", note: "Trúng mánh đầu năm cực lớn!", xu: 500 },
-  { title: "Voucher Trà Sữa", note: "Chụp màn hình lại để đòi người gửi 1 ly trà sữa nhé 😄", xu: 100 },
-  { title: "Thẻ Miễn Cà Khịa", note: "Có hiệu lực suốt 24h mùng 1 Tết!", xu: 150 },
-  { title: "+200 Xu Lộc", note: "Lộc nhỏ mà vui, chúc năm mới phát tài!", xu: 200 },
-  { title: "Lời Chúc Đặc Biệt", note: "Chúc bạn 2027 luôn cười rạng rỡ và bình an nhất.", xu: 250 },
+  { title: "+300 Xu Lộc", note: "Cộng thẳng vào ví để chơi Bầu Cua lấy hên!", xu: 300 },
+  { title: "+500 Xu Lộc", note: "Lộc lớn đầu năm, chúc năm mới phát tài!", xu: 500 },
+  { title: "Vía Bình An", note: "Chúc năm 2027 luôn nhẹ lòng, khỏe mạnh và hanh thông.", xu: 150 },
+  { title: "Vía Hanh Thông", note: "Học hành, công việc đều thuận buồm xuôi gió!", xu: 250 },
+  { title: "+200 Xu Lộc", note: "Lộc nhỏ mà vui, cả năm suôn sẻ như ý!", xu: 200 },
+  { title: "Lời Chúc Đặc Biệt", note: "Chúc bạn 2027 luôn cười rạng rỡ và thật nhiều niềm vui.", xu: 200 },
 ];
 
 const lixiGrid = document.getElementById("lixi-grid");
