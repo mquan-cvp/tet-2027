@@ -293,101 +293,152 @@ function draw() {
 }
 draw();
 
-// ---------- 4. Màn mở đầu: Song Dương Khai Xuân + Mây mù huyền ảo + Bụi lửa vàng ----------
+// ---------- 4. Màn mở đầu: Mây mù trắng xóa 2 tầng (trước/sau Dê Vàng) + Bụi vàng lộng lẫy ----------
 const overlay = document.getElementById("opening-overlay");
 const openTetBtn = document.getElementById("open-tet-btn");
 const sealLabel = document.getElementById("seal-label");
 const crackers = Array.from(document.querySelectorAll(".cracker"));
-const dragonCanvas = document.getElementById("dragon-canvas");
-const dctx = dragonCanvas ? dragonCanvas.getContext("2d") : null;
+const mistBackCanvas = document.getElementById("mist-back-canvas");
+const mistFrontCanvas = document.getElementById("dragon-canvas");
+const bctx = mistBackCanvas ? mistBackCanvas.getContext("2d") : null;
+const fctx = mistFrontCanvas ? mistFrontCanvas.getContext("2d") : null;
 
 let hasOpened = false;
-let mistClouds = [];
+let backClouds = [];
+let frontClouds = [];
 let emberSparks = [];
 let mistWidth = 0;
 let mistHeight = 0;
 
+function makeCloudBand(count, opts) {
+  return Array.from({ length: count }, () => ({
+    x: Math.random() * (mistWidth + 400) - 200,
+    y: mistHeight * (opts.minY + Math.random() * (opts.maxY - opts.minY)),
+    rx: opts.minRx + Math.random() * (opts.maxRx - opts.minRx),
+    ry: opts.minRy + Math.random() * (opts.maxRy - opts.minRy),
+    vx: (Math.random() > 0.5 ? 1 : -1) * (opts.minVx + Math.random() * opts.maxVx),
+    alpha: opts.minAlpha + Math.random() * (opts.maxAlpha - opts.minAlpha),
+    phase: Math.random() * Math.PI * 2,
+    puffs: [
+      { ox: -0.34, oy: 0.08, s: 0.74 },
+      { ox: 0, oy: -0.06, s: 1.0 },
+      { ox: 0.36, oy: 0.1, s: 0.78 },
+    ],
+  }));
+}
+
 function initMist() {
-  if (!dragonCanvas || !dctx) return;
+  if (!mistFrontCanvas || !fctx) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   mistWidth = window.innerWidth;
   mistHeight = window.innerHeight;
-  dragonCanvas.width = mistWidth * dpr;
-  dragonCanvas.height = mistHeight * dpr;
-  dragonCanvas.style.width = `${mistWidth}px`;
-  dragonCanvas.style.height = `${mistHeight}px`;
-  dctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  // Tạo các tầng mây mù cuộn chậm quanh 2 con dê và chân màn hình
-  const count = REDUCED_MOTION ? 8 : 18;
-  mistClouds = Array.from({ length: count }, (_, i) => {
-    const isBottom = i < count * 0.55;
-    return {
-      x: Math.random() * mistWidth,
-      y: isBottom ? mistHeight * (0.62 + Math.random() * 0.42) : mistHeight * (0.18 + Math.random() * 0.65),
-      rx: 150 + Math.random() * 210,
-      ry: 70 + Math.random() * 110,
-      vx: (Math.random() > 0.5 ? 1 : -1) * (0.18 + Math.random() * 0.32),
-      alpha: 0.08 + Math.random() * 0.11,
-      warm: Math.random() > 0.4,
-      phase: Math.random() * Math.PI * 2,
-    };
+  [mistBackCanvas, mistFrontCanvas].forEach((c) => {
+    if (!c) return;
+    c.width = mistWidth * dpr;
+    c.height = mistHeight * dpr;
+    c.style.width = `${mistWidth}px`;
+    c.style.height = `${mistHeight}px`;
+    c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+  });
+
+  // Tầng mây trắng xóa phía sau 2 con dê (phủ rộng toàn khung)
+  backClouds = makeCloudBand(REDUCED_MOTION ? 10 : 22, {
+    minY: 0.12, maxY: 0.92,
+    minRx: 190, maxRx: 360,
+    minRy: 85, maxRy: 165,
+    minVx: 0.25, maxVx: 0.45,
+    minAlpha: 0.18, maxAlpha: 0.34,
+  });
+
+  // Tầng mây trắng xóa dày cuộn phía trước chân dê & mép dưới
+  frontClouds = makeCloudBand(REDUCED_MOTION ? 8 : 18, {
+    minY: 0.64, maxY: 1.04,
+    minRx: 210, maxRx: 390,
+    minRy: 85, maxRy: 170,
+    minVx: 0.45, maxVx: 0.85,
+    minAlpha: 0.26, maxAlpha: 0.46,
   });
 }
 
-if (dragonCanvas && dctx) {
+if (mistFrontCanvas && fctx) {
   window.addEventListener("resize", initMist);
   initMist();
 }
 
+function renderCloudLayer(targetCtx, list, frameIdx, tintGold = false) {
+  if (!targetCtx) return;
+  for (const c of list) {
+    c.x += REDUCED_MOTION ? c.vx * 0.2 : c.vx;
+    if (c.x - c.rx * 1.4 > mistWidth + 100) c.x = -c.rx * 1.4 - 60;
+    if (c.x + c.rx * 1.4 < -100) c.x = mistWidth + c.rx * 1.4 + 60;
+
+    const bob = Math.sin(frameIdx * 0.01 + c.phase) * 9;
+    for (const pf of c.puffs) {
+      const px = c.x + pf.ox * c.rx;
+      const py = c.y + bob + pf.oy * c.ry;
+      const rx = c.rx * pf.s;
+      const ry = c.ry * pf.s;
+
+      targetCtx.save();
+      targetCtx.translate(px, py);
+      targetCtx.scale(1, ry / rx);
+      const grad = targetCtx.createRadialGradient(0, 0, rx * 0.06, 0, 0, rx);
+      if (tintGold) {
+        grad.addColorStop(0, `rgba(255, 252, 244, ${c.alpha})`);
+        grad.addColorStop(0.45, `rgba(255, 240, 214, ${c.alpha * 0.58})`);
+        grad.addColorStop(1, "rgba(255, 240, 214, 0)");
+      } else {
+        grad.addColorStop(0, `rgba(255, 255, 255, ${c.alpha})`);
+        grad.addColorStop(0.48, `rgba(246, 242, 240, ${c.alpha * 0.62})`);
+        grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+      }
+      targetCtx.fillStyle = grad;
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, rx, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.restore();
+    }
+  }
+}
+
 let mistFrame = 0;
 function drawOpeningMist() {
-  if (!dragonCanvas || !dctx) return;
+  if (!mistFrontCanvas || !fctx) return;
   if (hasOpened && emberSparks.length === 0) return;
 
   mistFrame += 1;
-  dctx.clearRect(0, 0, mistWidth, mistHeight);
+  if (bctx) bctx.clearRect(0, 0, mistWidth, mistHeight);
+  fctx.clearRect(0, 0, mistWidth, mistHeight);
 
-  // Vẽ các lớp mây mù mềm cuộn qua lại
   if (!hasOpened) {
-    for (const c of mistClouds) {
-      c.x += REDUCED_MOTION ? c.vx * 0.2 : c.vx;
-      if (c.x - c.rx > mistWidth + 60) c.x = -c.rx - 40;
-      if (c.x + c.rx < -60) c.x = mistWidth + c.rx + 40;
+    // Vẽ mây trắng xóa tầng sau
+    renderCloudLayer(bctx, backClouds, mistFrame, true);
 
-      const driftY = Math.sin(mistFrame * 0.008 + c.phase) * 10;
-      dctx.save();
-      dctx.translate(c.x, c.y + driftY);
-      dctx.scale(1, c.ry / c.rx);
-      const grad = dctx.createRadialGradient(0, 0, c.rx * 0.08, 0, 0, c.rx);
-      if (c.warm) {
-        grad.addColorStop(0, `rgba(242, 201, 125, ${c.alpha})`);
-        grad.addColorStop(0.5, `rgba(185, 86, 48, ${c.alpha * 0.45})`);
-        grad.addColorStop(1, "rgba(185, 86, 48, 0)");
-      } else {
-        grad.addColorStop(0, `rgba(255, 232, 194, ${c.alpha * 0.85})`);
-        grad.addColorStop(0.5, `rgba(120, 26, 32, ${c.alpha * 0.4})`);
-        grad.addColorStop(1, "rgba(120, 26, 32, 0)");
+    // Màn sương trắng mềm sát mép dưới tạo cảm giác bồng lai tiên cảnh
+    const floorMist = fctx.createLinearGradient(0, mistHeight * 0.68, 0, mistHeight);
+    floorMist.addColorStop(0, "rgba(255, 255, 255, 0)");
+    floorMist.addColorStop(0.55, "rgba(255, 250, 246, 0.24)");
+    floorMist.addColorStop(1, "rgba(255, 255, 255, 0.52)");
+    fctx.fillStyle = floorMist;
+    fctx.fillRect(0, mistHeight * 0.68, mistWidth, mistHeight * 0.32);
+
+    // Vẽ mây trắng xóa tầng trước cuộn qua chân dê
+    renderCloudLayer(fctx, frontClouds, mistFrame * 1.25, false);
+
+    // Hạt ánh kim & bụi sao lấp lánh bay xuyên qua mây trắng
+    if (!REDUCED_MOTION) {
+      for (let k = 0; k < 2; k++) {
+        emberSparks.push({
+          x: Math.random() * mistWidth,
+          y: mistHeight * (0.25 + Math.random() * 0.75),
+          vx: (Math.random() - 0.5) * 0.7,
+          vy: -0.45 - Math.random() * 0.95,
+          r: 1.2 + Math.random() * 2.2,
+          alpha: 0.95,
+          color: Math.random() > 0.35 ? "#fff4cc" : "#f2c97d",
+        });
       }
-      dctx.fillStyle = grad;
-      dctx.beginPath();
-      dctx.arc(0, 0, c.rx, 0, Math.PI * 2);
-      dctx.fill();
-      dctx.restore();
-    }
-
-    // Bụi lửa vàng bay lên từ 2 bên sườn
-    if (!REDUCED_MOTION && Math.random() < 0.85) {
-      const fromLeft = Math.random() > 0.5;
-      emberSparks.push({
-        x: fromLeft ? Math.random() * mistWidth * 0.42 : mistWidth * (0.58 + Math.random() * 0.42),
-        y: mistHeight * (0.35 + Math.random() * 0.65),
-        vx: (fromLeft ? 0.25 : -0.25) + (Math.random() - 0.5) * 0.5,
-        vy: -0.45 - Math.random() * 0.9,
-        r: 1.1 + Math.random() * 2.1,
-        alpha: 0.9,
-        color: Math.random() > 0.3 ? "#ffe5ad" : "#ff944d",
-      });
     }
   }
 
@@ -395,18 +446,18 @@ function drawOpeningMist() {
     const sp = emberSparks[i];
     sp.x += sp.vx;
     sp.y += sp.vy;
-    sp.alpha -= hasOpened ? 0.045 : 0.012;
+    sp.alpha -= hasOpened ? 0.05 : 0.013;
     if (sp.alpha <= 0) {
       emberSparks.splice(i, 1);
       continue;
     }
-    dctx.globalAlpha = sp.alpha;
-    dctx.fillStyle = sp.color;
-    dctx.beginPath();
-    dctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
-    dctx.fill();
+    fctx.globalAlpha = sp.alpha;
+    fctx.fillStyle = sp.color;
+    fctx.beginPath();
+    fctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+    fctx.fill();
   }
-  dctx.globalAlpha = 1;
+  fctx.globalAlpha = 1;
 
   requestAnimationFrame(drawOpeningMist);
 }
