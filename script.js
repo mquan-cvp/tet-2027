@@ -1288,9 +1288,10 @@ wishForm.addEventListener("submit", (e) => {
 
 renderWishTags();
 
-// ---------- 14. Gửi lời chúc đầu năm thẳng tới Gmail của Guân (FormSubmit AJAX) ----------
+// ---------- 14. Gửi lời chúc đầu năm cho Guân (qua Web3Forms API — ẩn email thật) ----------
 const GUAN_WISH_KEY = "tet_2027_wishes_for_guan";
-const GUAN_FORMSUBMIT_URL = "https://formsubmit.co/ajax/minhquandz354@gmail.com";
+const WEB3FORMS_URL = "https://api.web3forms.com/submit";
+const WEB3FORMS_KEY = "ac81431d-329d-465e-a3b9-3f30d9656249";
 const guanWishForm = document.getElementById("guan-wish-form");
 const guanSenderInput = document.getElementById("guan-sender-input");
 const guanMessageInput = document.getElementById("guan-message-input");
@@ -1352,36 +1353,6 @@ quickChips.forEach((chip) => {
   });
 });
 
-// Gửi dự phòng qua form ẩn + iframe (vượt qua mọi lỗi CORS/adblock của trình duyệt)
-function sendViaHiddenForm(fields) {
-  let iframe = document.getElementById("guan-mail-iframe");
-  if (!iframe) {
-    iframe = document.createElement("iframe");
-    iframe.id = "guan-mail-iframe";
-    iframe.name = "guan-mail-iframe";
-    iframe.style.display = "none";
-    document.body.appendChild(iframe);
-  }
-
-  const form = document.createElement("form");
-  form.method = "POST";
-  form.action = "https://formsubmit.co/minhquandz354@gmail.com";
-  form.target = "guan-mail-iframe";
-  form.style.display = "none";
-
-  Object.entries(fields).forEach(([k, v]) => {
-    const input = document.createElement("input");
-    input.type = "hidden";
-    input.name = k;
-    input.value = v;
-    form.appendChild(input);
-  });
-
-  document.body.appendChild(form);
-  form.submit();
-  setTimeout(() => form.remove(), 3000);
-}
-
 if (guanWishForm) {
   guanWishForm.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -1397,73 +1368,36 @@ if (guanWishForm) {
     const now = new Date();
     const time = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
 
-    const isLocalTest =
-      window.location.protocol === "file:" ||
-      window.location.hostname === "localhost" ||
-      window.location.hostname === "127.0.0.1";
+    try {
+      const formData = new FormData();
+      formData.append("access_key", WEB3FORMS_KEY);
+      formData.append("subject", `🧧 Lời chúc Tết 2027 từ ${sender}`);
+      formData.append("from_name", `${sender} (Web Tết 2027)`);
+      formData.append("name", sender);
+      formData.append("message", message);
+      formData.append("time", `${time} - Xuân Đinh Mùi 2027`);
 
-    if (isLocalTest) {
-      guanWishFeedback.textContent =
-        "Hãy mở link online https://mquan-cvp.github.io/tet-2027/ để gửi thật về Gmail nhé (FormSubmit không nhận từ localhost).";
-      guanSubmitBtn.disabled = false;
-      guanSubmitBtn.textContent = originalText;
-      return;
-    }
+      const res = await fetch(WEB3FORMS_URL, {
+        method: "POST",
+        body: formData,
+      });
 
-    const payload = {
-      "Người gửi": sender,
-      "Lời chúc gửi Guân": message,
-      "Thời gian": `${time} - Xuân Đinh Mùi 2027`,
-      _subject: `🧧 Lời chúc Tết 2027 từ ${sender}`,
-      _template: "table",
-      _captcha: "false",
-    };
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || `HTTP ${res.status}`);
+      }
 
-    const completeSuccess = (extraMsg = "") => {
       const next = [{ sender, message, time }, ...loadGuanWishes()].slice(0, 12);
       saveGuanWishes(next);
       renderGuanWishes();
       guanMessageInput.value = "";
-      guanWishFeedback.textContent =
-        extraMsg || `Guân đã nhận được lời chúc của ${sender} rồi! Cảm ơn bạn nhiều nha 💛`;
+      guanWishFeedback.textContent = `Guân đã nhận được lời chúc của ${sender} rồi! Cảm ơn bạn nhiều nha 💛`;
       ensureAudio();
       playChime(740);
       burstRedConfetti(width * 0.5, height * 0.55);
       fireSalvo(4);
-    };
-
-    try {
-      const formData = new FormData();
-      Object.entries(payload).forEach(([k, v]) => formData.append(k, v));
-
-      const res = await fetch(GUAN_FORMSUBMIT_URL, {
-        method: "POST",
-        headers: { Accept: "application/json" },
-        body: formData,
-      });
-
-      const data = await res.json().catch(() => ({}));
-      const msg = String(data.message || "");
-
-      if (msg.toLowerCase().includes("activate")) {
-        completeSuccess(
-          "FormSubmit vừa gửi mail kích hoạt về minhquandz354@gmail.com — Guân mở Gmail bấm 'Activate Form' 1 lần nhé!"
-        );
-        return;
-      }
-
-      if (res.ok && (data.success === "true" || data.success === true)) {
-        completeSuccess();
-        return;
-      }
-
-      // Nếu endpoint /ajax/ bị chặn CORS hoặc từ chối, tự động chuyển sang form ẩn không bị CORS
-      sendViaHiddenForm(payload);
-      completeSuccess();
     } catch {
-      // Dự phòng tự động bằng form ẩn + iframe
-      sendViaHiddenForm(payload);
-      completeSuccess();
+      guanWishFeedback.textContent = "Chưa gửi được rồi, bạn kiểm tra mạng rồi bấm gửi lại giúp Guân nhé!";
     } finally {
       guanSubmitBtn.disabled = false;
       guanSubmitBtn.textContent = originalText;
