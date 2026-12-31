@@ -1367,24 +1367,46 @@ if (guanWishForm) {
     const now = new Date();
     const time = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
 
+    // FormSubmit chặn gửi từ file:// hoặc localhost/127.0.0.1 — nhắc rõ khi đang test nội bộ
+    const isLocalTest =
+      window.location.protocol === "file:" ||
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1";
+
+    if (isLocalTest) {
+      guanWishFeedback.textContent =
+        "FormSubmit chỉ nhận gửi từ link web online (https://mquan-cvp.github.io/tet-2027/), không cho gửi từ bản xem thử localhost (127.0.0.1). Bạn mở link GitHub Pages để gửi thật về Gmail nhé!";
+      guanSubmitBtn.disabled = false;
+      guanSubmitBtn.textContent = originalText;
+      return;
+    }
+
     try {
+      const formData = new FormData();
+      formData.append("Người gửi", sender);
+      formData.append("Lời chúc gửi Guân", message);
+      formData.append("Thời gian", `${time} - Xuân Đinh Mùi 2027`);
+      formData.append("_subject", `🧧 Lời chúc Tết 2027 từ ${sender}`);
+      formData.append("_template", "table");
+      formData.append("_captcha", "false");
+
       const res = await fetch(GUAN_FORMSUBMIT_URL, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({
-          "Người gửi": sender,
-          "Lời chúc gửi Guân": message,
-          "Thời gian": `${time} - Xuân Đinh Mùi 2027`,
-          _subject: `🧧 Lời chúc Tết 2027 từ ${sender}`,
-          _template: "table",
-          _captcha: "false",
-        }),
+        headers: { Accept: "application/json" },
+        body: formData,
       });
 
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json().catch(() => ({}));
+      const ok = res.ok && (data.success === "true" || data.success === true);
+      if (!ok) {
+        const msg = String(data.message || "");
+        if (msg.toLowerCase().includes("activate")) {
+          guanWishFeedback.textContent =
+            "FormSubmit vừa gửi mail kích hoạt về minhquandz354@gmail.com — Guân mở Gmail bấm 'Activate Form' 1 lần rồi gửi lại là chạy ngay nhé!";
+          return;
+        }
+        throw new Error(msg || `HTTP ${res.status}`);
+      }
 
       const next = [{ sender, message, time }, ...loadGuanWishes()].slice(0, 12);
       saveGuanWishes(next);
@@ -1396,8 +1418,8 @@ if (guanWishForm) {
       playChime(740);
       burstRedConfetti(width * 0.5, height * 0.55);
       fireSalvo(4);
-    } catch {
-      guanWishFeedback.textContent = "Mạng hơi chập chờn nên chưa gửi được, bạn bấm gửi lại giúp Guân nhé!";
+    } catch (err) {
+      guanWishFeedback.textContent = `Chưa gửi được (${err.message || "lỗi kết nối"}). Bạn thử gửi lại trên https://mquan-cvp.github.io/tet-2027/ nhé!`;
     } finally {
       guanSubmitBtn.disabled = false;
       guanSubmitBtn.textContent = originalText;
